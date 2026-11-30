@@ -710,6 +710,21 @@ const ResultadosSection = () => {
 
   // === Colaboradores-specific charts ===
   const colabData = useMemo(() => filtered, [filtered]);
+  const colabPorSemestre = useMemo(() => {
+    const grupos = new Map<string, ResultadoRow[]>();
+    colabData.forEach((r) => {
+      if (!r.semestre) return;
+      const linhas = grupos.get(r.semestre) ?? [];
+      linhas.push(r);
+      grupos.set(r.semestre, linhas);
+    });
+    return [...grupos.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([semestre, linhas]) => {
+        const media = mediaQuestoes(linhas);
+        return { semestre, media, conceito: conceitoCPA(media), favoravel: percFavoravel(linhas), respostas: totalRespostas(linhas) };
+      });
+  }, [colabData]);
 
   const colabMediaDimensao = useMemo(() => {
     const map = new Map<string, { sum: number; count: number }>();
@@ -969,6 +984,37 @@ const ResultadosSection = () => {
           )}
         />
       ) : (<>
+
+      {grupo === 'colaborador' && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Visão geral por semestre</CardTitle></CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader><TableRow>
+                <TableHead>Semestre</TableHead>
+                <TableHead className="text-right">Média</TableHead>
+                <TableHead>Conceito</TableHead>
+                <TableHead className="text-right">% Favorável</TableHead>
+                <TableHead className="text-right">Respostas</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {colabPorSemestre.map((g) => (
+                  <TableRow key={g.semestre}>
+                    <TableCell className="font-medium">{g.semestre}</TableCell>
+                    <TableCell className="text-right font-medium">{g.media.toFixed(2)}</TableCell>
+                    <TableCell><Badge variant="outline" className="text-primary border-primary">{g.conceito}</Badge></TableCell>
+                    <TableCell className="text-right">{g.favoravel.toFixed(1)}%</TableCell>
+                    <TableCell className="text-right">{g.respostas.toLocaleString('pt-BR')}</TableCell>
+                  </TableRow>
+                ))}
+                {colabPorSemestre.length === 0 && (
+                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">Sem dados para os filtros selecionados.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
