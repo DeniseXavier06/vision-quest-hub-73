@@ -193,7 +193,7 @@ const PAGE_SIZE = 200;
 
 const ResultadosSection = () => {
   const [data, setData] = useState<ResultadoRow[]>([]);
-  const [grupo, setGrupo] = useState<'discdoc' | 'colaborador' | 'coordenador' | 'docentes'>('discdoc');
+  const [grupo, setGrupo] = useState<'discdoc' | 'colaborador' | 'coordenador' | 'docentes' | 'discentes-docentes'>('discdoc');
   const [importacoes, setImportacoes] = useState<Importacao[]>([]);
   const [filterSemestre, setFilterSemestre] = useState('all');
   const [filterNivel, setFilterNivel] = useState('all');
@@ -958,6 +958,7 @@ const ResultadosSection = () => {
         {([
           { id: 'discdoc', label: 'Discentes' },
           { id: 'docentes', label: 'Docentes' },
+          { id: 'discentes-docentes', label: 'Discentes / Docentes' },
           { id: 'colaborador', label: 'Colaborador' },
           { id: 'coordenador', label: 'Coordenador' },
         ] as const).map((t) => (
@@ -971,7 +972,9 @@ const ResultadosSection = () => {
         ))}
       </div>
 
-      {grupo === 'docentes' || grupo === 'discdoc' ? (
+      {grupo === 'discentes-docentes' ? (
+        <DocentesSection key={grupo} perfil="discentes-docentes" />
+      ) : grupo === 'docentes' || grupo === 'discdoc' ? (
         <DocentesSection
           key={grupo}
           perfil={grupo === 'docentes' ? 'docentes' : 'discentes'}

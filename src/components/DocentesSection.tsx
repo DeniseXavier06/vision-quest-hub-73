@@ -36,11 +36,12 @@ const CAMPO_GRUPO: Record<Grupo, keyof LinhaDocente> = {
 };
 
 interface Props {
-  perfil?: 'docentes' | 'discentes';
+  perfil?: 'docentes' | 'discentes' | 'discentes-docentes';
   complementos?: (dados: ResultadoDiscente[], semestres: string[], semestresSugestoes: string[]) => ReactNode;
 }
 const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   const isDisc = perfil === 'discentes';
+  const isMisto = perfil === 'discentes-docentes';
   const [rows, setRows] = useState<LinhaDocente[]>([]);
   const [loading, setLoading] = useState(true);
   const [nivel, setNivel] = useState(TODOS);
@@ -53,7 +54,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
 
   useEffect(() => {
     let cancel = false;
-    const chave = isDisc ? 'discentes' : 'docentes';
+    const carregar = (chave: string) => {
     if (!CACHE.has(chave)) CACHE.set(chave, (async () => {
       const { data, error } = await supabase.rpc('resultados_perfil_agregados' as any, { perfil: chave });
       if (error) throw error;
@@ -65,10 +66,12 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         muitoRuim: Number(muitoRuim), naoSeAplica: Number(naoSeAplica), total: Number(total),
         media: Number(somaMedia) / Number(n), peso: Number(n) })) as LinhaDocente[];
     })().catch((e) => { CACHE.delete(chave); throw e; }));
+    return CACHE.get(chave)!;
+    };
     setLoading(true);
-    CACHE.get(chave)!.then((r) => { if (!cancel) { setRows(r); setLoading(false); } }).catch(() => { if (!cancel) setLoading(false); });
+    (isMisto ? Promise.all([carregar('discentes'), carregar('docentes')]).then(([a, b]) => [...a, ...b]) : carregar(isDisc ? 'discentes' : 'docentes')).then((r) => { if (!cancel) { setRows(r); setLoading(false); } }).catch(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
-  }, [isDisc]);
+  }, [isDisc, isMisto]);
 
   const opcoes = useMemo(() => {
     const uniq = (k: keyof LinhaDocente) => [...new Set(rows.map((r) => String(r[k])).filter(Boolean))].sort();
@@ -176,8 +179,8 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-xl font-heading font-bold flex items-center gap-2"><GraduationCap className="w-5 h-5 text-primary" />{isDisc ? 'Discentes' : 'Docentes'}</h3>
-        <p className="text-sm text-muted-foreground">{isDisc ? 'Resultados dos alunos presenciais e EAD.' : 'Resultados dos perfis Professores e Professores EAD.'} Selecione vários semestres para comparar.</p>
+        <h3 className="text-xl font-heading font-bold flex items-center gap-2"><GraduationCap className="w-5 h-5 text-primary" />{isMisto ? 'Discentes / Docentes' : isDisc ? 'Discentes' : 'Docentes'}</h3>
+        <p className="text-sm text-muted-foreground">{isMisto ? 'Resultados de alunos e professores, presenciais e EAD.' : isDisc ? 'Resultados dos alunos presenciais e EAD.' : 'Resultados dos perfis Professores e Professores EAD.'} Selecione vários semestres para comparar.</p>
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
@@ -206,10 +209,12 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         </Popover>
         <SearchableSelect value={curso} onValueChange={setCurso} placeholder="Curso" className="w-[200px]"
           options={[{ value: TODOS, label: 'Todos os cursos' }, ...opcoes.cursos.map((s) => ({ value: s, label: s }))]} />
+        {!isMisto && <>
         <SearchableSelect value={dimensao} onValueChange={setDimensao} placeholder="Eixo / Dimensão" className="w-[200px]"
           options={[{ value: TODOS, label: 'Todos os eixos' }, ...opcoes.dimensoes.map((s) => ({ value: s, label: s }))]} />
         <SearchableSelect value={area} onValueChange={setArea} placeholder="Área" className="w-[200px]"
           options={[{ value: TODOS, label: 'Todas as áreas' }, ...opcoes.areas.map((s) => ({ value: s, label: s }))]} />
+        </>}
         {!isDisc && <>
         <SearchableSelect value={professor} onValueChange={setProfessor} placeholder="Professor" className="w-[200px]"
           options={[{ value: TODOS, label: 'Todos os professores' }, ...opcoes.professores.map((s) => ({ value: s, label: s }))]} />
@@ -256,7 +261,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         </CardContent>
       </Card>
 
-      {GRUPOS.filter((g) => (!isDisc || (g.id !== 'professor' && g.id !== 'disciplina')) && (!complementos || g.id !== 'curso')).map((g) => renderGrafico(g.id, g.rotulo))}
+      {GRUPOS.filter((g) => (!isMisto || ['curso', 'professor', 'disciplina'].includes(g.id)) && (!isDisc || (g.id !== 'professor' && g.id !== 'disciplina')) && (!complementos || g.id !== 'curso')).map((g) => renderGrafico(g.id, g.rotulo))}
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Questões — média e conceito</CardTitle></CardHeader>
