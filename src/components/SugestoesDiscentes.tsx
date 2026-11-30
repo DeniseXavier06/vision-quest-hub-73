@@ -4,11 +4,12 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { classificarSentimento, resumoSentimentos, type Sentimento } from '@/lib/sentimento';
+import { sugestoesUnicas, type LinhaSugestao } from '@/lib/importar-sugestoes';
 
 const ROT: Record<Sentimento, string> = { positivo: 'Positivo', negativo: 'Negativo', neutro: 'Neutro' };
 const COR: Record<Sentimento, string> = { positivo: 'border-success/40 text-success', negativo: 'border-destructive/40 text-destructive', neutro: 'border-border text-muted-foreground' };
 
-type Sug = { id: string; semestre: string; nome_curso: string; nivel: string; dimensao: string; area: string; texto_questao: string; sugestao: string };
+type Sug = LinhaSugestao & { id: string; semestre: string };
 type SugConsulta = Omit<Sug, 'semestre'> & { ambientes_avaliacao: { semestres_letivos: { nome: string } | null } | null };
 const TODOS = '__todos__';
 
@@ -21,6 +22,7 @@ interface Props {
 export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   const [rows, setRows] = useState<Sug[]>([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState(false);
   const [semestre, setSemestre] = useState(TODOS);
   const [curso, setCurso] = useState(TODOS);
   const [dimensao, setDimensao] = useState(TODOS);
@@ -32,22 +34,27 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   useEffect(() => {
     let ativo = true;
     setLoading(true);
-    supabase.from('sugestoes').select('id,nome_curso,nivel,dimensao,area,texto_questao,sugestao,ambientes_avaliacao!inner(semestres_letivos!inner(nome))')
-      .eq('perfil', perfil).limit(5000)
-      .then(({ data, error }) => {
+    setErro(false);
+    const carregar = async () => {
+      const todas: SugConsulta[] = [];
+      try {
+        for (let inicio = 0; ativo; inicio += 1000) {
+          const { data, error } = await supabase.from('sugestoes').select('*,ambientes_avaliacao!inner(semestres_letivos!inner(nome))')
+            .eq('perfil', perfil).order('id').range(inicio, inicio + 999);
+          if (error) throw error;
+          todas.push(...((data ?? []) as unknown as SugConsulta[]));
+          if ((data?.length ?? 0) < 1000) break;
+        }
         if (!ativo) return;
-        if (error) { setRows([]); setLoading(false); return; }
-        const vistos = new Set<string>();
-        const sugestoes = ((data ?? []) as unknown as SugConsulta[]).map(r => ({ ...r, semestre: r.ambientes_avaliacao?.semestres_letivos?.nome ?? '' }))
-          .filter(r => {
-            const k = [r.semestre, r.nome_curso, r.nivel, r.dimensao, r.area, r.texto_questao, r.sugestao.trim()].join('|');
-            if (vistos.has(k)) return false;
-            vistos.add(k);
-            return true;
-          });
-        setRows(sugestoes);
-        setLoading(false);
-      });
+        setRows(sugestoesUnicas(todas.map(r => ({ ...r, semestre: r.ambientes_avaliacao?.semestres_letivos?.nome ?? '' }))));
+      } catch {
+        if (!ativo) return;
+        setRows([]); setErro(true);
+      } finally {
+        if (ativo) setLoading(false);
+      }
+    };
+    void carregar();
     return () => { ativo = false; };
   }, [perfil]);
 
@@ -74,6 +81,7 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
       <SearchableSelect value={area} onValueChange={setArea} options={opts(porDim.map(r => r.area))} placeholder="Área" />
     </div>
     {loading ? <p className="text-sm text-muted-foreground">Carregando sugestões…</p>
+      : erro ? <p className="text-sm text-destructive">Não foi possível carregar as sugestões. Atualize a página para tentar novamente.</p>
       : recorte.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma sugestão importada para este recorte. Envie o arquivo em Importações → Importar Sugestões.</p>
       : <>
         <div className="space-y-2 rounded-md border p-4">

@@ -1,5 +1,6 @@
 # Architecture rules
 - Suggestions use a separate table and an atomic import function linked to import history, environment and profile; reuse the upload form in configuration and import history so suggestions never affect quantitative results or evaluator sessions.
+- Result uploads detect suggestion files before any write and reuse the suggestion form; deduplicate suggestions by trimmed evaluation context and semester, preserving identical text attached to distinct questions or evaluated people. The atomic import serializes by environment/profile and excludes existing contexts so reuploads never inflate stored totals.
 - Student result storytelling uses the shared CPA measures in `src/lib/medidas.ts`; keep its filtering and priority aggregation in a tested pure helper so every view uses the same concepts and averages.
 - Read existing `resultados` fields for storytelling without inventing missing professor or axis classifications; show unavailable breakdowns explicitly.
 - Student storytelling course drill-down and PowerPoint exports reuse pure CPA aggregations; exports include every filtered group and priority question, paginated for legibility rather than limited to the visible page.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLUNAS_SUGESTOES, converterSugestoes, ehPlanilhaSugestoes } from './importar-sugestoes';
+import { COLUNAS_SUGESTOES, converterSugestoes, ehPlanilhaSugestoes, sugestoesUnicas } from './importar-sugestoes';
 
 describe('Importação de sugestões', () => {
   it('preserva as 13 colunas, inclusive os códigos e textos de avaliação', () => {
@@ -25,5 +25,24 @@ describe('Importação de sugestões', () => {
   it('identifica arquivo de sugestões pela coluna e não bloqueia avaliações', () => {
     expect(ehPlanilhaSugestoes('dados.xlsx', ['TEXTO_QUESTAO', 'SUGESTAO'])).toBe(true);
     expect(ehPlanilhaSugestoes('RESULTADO FINAL.xlsx', ['TEXTO_QUESTAO', 'MEDIA'])).toBe(false);
+  });
+  it('identifica a planilha dos docentes de 2025.2 como sugestões', () => {
+    expect(ehPlanilhaSugestoes('SUGESTÕES PROFESSORES 2025.xlsx', [])).toBe(true);
+  });
+  it('não repete a mesma sugestão e contexto ao importar', () => {
+    const row = { SUGESTAO: 'Mais livros', AREA: 'Biblioteca' };
+    expect(converterSugestoes([row, { ...row, SUGESTAO: ' Mais livros ' }], {})).toHaveLength(1);
+  });
+  it('não repete sugestões com diferenças apenas de espaços nos campos', () => {
+    expect(sugestoesUnicas([{ semestre: '2025.2', area: 'Biblioteca', sugestao: 'Mais livros' }, { semestre: '2025.2', area: ' Biblioteca ', sugestao: ' Mais livros ' }])).toHaveLength(1);
+  });
+  it('preserva o mesmo texto em semestres diferentes', () => {
+    expect(sugestoesUnicas([{ semestre: '2025.2', sugestao: 'Mais livros' }, { semestre: '2026.2', sugestao: 'Mais livros' }])).toHaveLength(2);
+  });
+  it('preserva o mesmo texto em questões diferentes', () => {
+    expect(sugestoesUnicas([{ texto_questao: 'Acervo', sugestao: 'Mais livros' }, { texto_questao: 'Horário', sugestao: 'Mais livros' }])).toHaveLength(2);
+  });
+  it('preserva avaliações de professores diferentes', () => {
+    expect(sugestoesUnicas([{ professor_avaliado: 'Ana', sugestao: 'Excelente' }, { professor_avaliado: 'José', sugestao: 'Excelente' }])).toHaveLength(2);
   });
 });

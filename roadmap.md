@@ -19,3 +19,5 @@
 - [x] Fazer sugestões de docentes e colaboradores respeitarem os semestres selecionados
 - [x] Impedir importação de sugestões como avaliações quantitativas
 - [ ] Importar os textos antigos de docentes e colaboradores (aguardando as planilhas originais)
+- [x] Corrigir o envio de sugestões pelo botão de Resultados e verificar docentes de 2025.2 (arquivo anterior gravado como avaliações, sem textos)
+- [x] Evitar sugestões duplicadas e conferir a exibição por semestre com dados reais

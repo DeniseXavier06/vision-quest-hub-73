@@ -11,11 +11,22 @@ export function ehPlanilhaSugestoes(nomeArquivo: string, colunas: string[]) {
   return normalizar(nomeArquivo).includes('SUGEST') || colunas.some(c => normalizar(c) === 'SUGESTAO');
 }
 
+/** Mesma sugestão só é repetida quando todo o contexto de avaliação coincide. */
+export function sugestoesUnicas<T extends Partial<LinhaSugestao> & { semestre?: string }>(rows: T[]): T[] {
+  const vistos = new Set<string>();
+  return rows.filter(row => {
+    const chave = JSON.stringify([row.semestre?.trim() ?? '', ...COLUNAS_SUGESTOES.map(c => String(row[c.toLowerCase() as keyof LinhaSugestao] ?? '').trim())]);
+    if (vistos.has(chave)) return false;
+    vistos.add(chave);
+    return true;
+  });
+}
+
 export function converterSugestoes(rows: Record<string, unknown>[], mapping: Record<string, string>): LinhaSugestao[] {
-  return rows.map(row => {
+  return sugestoesUnicas(rows.map(row => {
     const result = Object.fromEntries(COLUNAS_SUGESTOES.map(c => [c.toLowerCase(), String(row[mapping[c] || c] ?? '').trim()])) as LinhaSugestao;
     return result;
-  }).filter(row => textoSugestao.safeParse(row.sugestao).success);
+  }).filter(row => textoSugestao.safeParse(row.sugestao).success));
 }
 
 export async function lerArquivoSugestoes(file: File) {
@@ -27,6 +38,6 @@ export async function lerArquivoSugestoes(file: File) {
   const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: false });
   const columns = (grid[0] || []).map(c => String(c).trim());
   const rows = grid.slice(1).filter(r => r.some(v => String(v).trim())).map(r => Object.fromEntries(columns.map((c, i) => [c, r[i] ?? ''])));
-  const mapping = Object.fromEntries(COLUNAS_SUGESTOES.map(c => [c, columns.find(h => h.toUpperCase() === c) || '']));
+  const mapping = Object.fromEntries(COLUNAS_SUGESTOES.map(c => [c, columns.find(h => normalizar(h) === normalizar(c)) || '']));
   return { columns, rows, mapping };
 }

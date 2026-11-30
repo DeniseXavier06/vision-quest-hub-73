@@ -26,6 +26,8 @@ import { SugestoesDiscentes } from '@/components/SugestoesDiscentes';
 import { conceito as conceitoCPA, mediaQuestoes, percFavoravel, totalRespostas } from '@/lib/medidas';
 import DocentesSection from '@/components/DocentesSection';
 import StorytellingDiscentesSection from '@/components/StorytellingDiscentesSection';
+import SugestoesImportacao from '@/components/SugestoesImportacao';
+import { ehPlanilhaSugestoes, lerArquivoSugestoes } from '@/lib/importar-sugestoes';
 
 export interface ResultadoRow {
   semestre: string;
@@ -206,6 +208,7 @@ const ResultadosSection = () => {
   const [importPerfil, setImportPerfil] = useState('');
   const [importObservacoes, setImportObservacoes] = useState('');
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [arquivoSugestoes, setArquivoSugestoes] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [chartFontSizes, setChartFontSizes] = useState<Record<string, number>>(loadChartFontSizes);
 
@@ -270,9 +273,27 @@ const ResultadosSection = () => {
     setImportObservacoes('');
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    e.target.value = '';
     if (files.length === 0) return;
+    try {
+      const tipos = await Promise.all(files.map(async file => {
+        const parsed = await lerArquivoSugestoes(file);
+        return ehPlanilhaSugestoes(file.name, parsed.columns);
+      }));
+      if (tipos.some(Boolean)) {
+        if (files.length !== 1) {
+          toast.error('Envie cada arquivo de sugestões separadamente, sem misturar com avaliações.');
+          return;
+        }
+        setArquivoSugestoes(files[0]);
+        return;
+      }
+    } catch {
+      toast.error('Não foi possível ler o arquivo.');
+      return;
+    }
     setPendingFiles(files);
     const name = files[0].name.toUpperCase();
     if (name.includes('ALUNO')) setImportPerfil('Alunos');
@@ -281,7 +302,6 @@ const ResultadosSection = () => {
     else if (name.includes('COLABORADOR')) setImportPerfil('Colaboradores');
     else setImportPerfil('Geral');
     setShowImportDialog(true);
-    e.target.value = '';
   };
 
   const handleImportConfirm = async () => {
@@ -291,6 +311,13 @@ const ResultadosSection = () => {
     }
     setImporting(true);
     try {
+      // Revalida todos os arquivos antes de gravar qualquer histórico ou resultado.
+      for (const file of pendingFiles) {
+        const parsed = await lerArquivoSugestoes(file);
+        if (ehPlanilhaSugestoes(file.name, parsed.columns)) {
+          throw new Error('Este arquivo contém sugestões. Use Importações → Importar Sugestões.');
+        }
+      }
       for (const file of pendingFiles) {
         const buffer = await file.arrayBuffer();
         const wb = XLSX.read(buffer, { type: 'array' });
@@ -792,6 +819,13 @@ const ResultadosSection = () => {
     setFilterDimensao('all'); setFilterArea('all'); setSearchTerm(''); setPage(0);
   };
 
+  const dialogSugestoes = <Dialog open={arquivoSugestoes !== null} onOpenChange={open => { if (!open) setArquivoSugestoes(null); }}>
+    <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+      <DialogHeader><DialogTitle>Importar Sugestões</DialogTitle></DialogHeader>
+      {arquivoSugestoes && <SugestoesImportacao initialFile={arquivoSugestoes} onImported={() => { setArquivoSugestoes(null); void fetchImportacoes(); }} />}
+    </DialogContent>
+  </Dialog>;
+
   if (loading) {
     return <div className="flex items-center justify-center py-16 text-muted-foreground">Carregando resultados...</div>;
   }
@@ -828,6 +862,7 @@ const ResultadosSection = () => {
           </CardContent>
         </Card>
 
+        {dialogSugestoes}
         {/* Import Dialog */}
         <Dialog open={showImportDialog} onOpenChange={(open) => { if (!open) resetImportState(); }}>
           <DialogContent>
@@ -1320,6 +1355,7 @@ const ResultadosSection = () => {
 
       </>)}
 
+      {dialogSugestoes}
       {/* Import Dialog */}
       <Dialog open={showImportDialog} onOpenChange={(open) => { if (!open) resetImportState(); }}>
         <DialogContent>
