@@ -1,4 +1,5 @@
 # Architecture rules
+- Collaborator and coordinator report matrices share `MatrizResultados` and its tested pure aggregation; use stored dimensions/areas and filtered section/course columns without applying the student axis mapping, so each audience retains its own classifications.
 - The combined student/teacher results tab applies the tested `selecionarAvaliacoesProfessor` helper before deriving filters and aggregations, so every view uses the same evaluation scope.
 - Result concept labels share the token-based ConceitoResultado component so summary cards and tables cannot diverge in color; chart palettes remain independent.
 - Suggestions use a separate table and an atomic import function linked to import history, environment and profile; reuse the upload form in configuration and import history so suggestions never affect quantitative results or evaluator sessions.

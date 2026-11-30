@@ -29,6 +29,7 @@ import DocentesSection from '@/components/DocentesSection';
 import StorytellingDiscentesSection from '@/components/StorytellingDiscentesSection';
 import SugestoesImportacao from '@/components/SugestoesImportacao';
 import { ehPlanilhaSugestoes, lerArquivoSugestoes } from '@/lib/importar-sugestoes';
+import { MatrizResultados } from '@/components/MatrizResultados';
 
 export interface ResultadoRow {
   semestre: string;
@@ -1039,6 +1040,8 @@ const ResultadosSection = () => {
           </CardContent>
         </Card>
       )}
+
+      {(grupo === 'colaborador' || grupo === 'coordenador') && <MatrizResultados rows={filtered} publico={grupo} />}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
