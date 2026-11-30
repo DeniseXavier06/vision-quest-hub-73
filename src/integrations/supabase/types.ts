@@ -1137,6 +1137,10 @@ export type Database = {
         Returns: string
       }
       is_staff: { Args: never; Returns: boolean }
+      recuperar_nomes_avaliados: {
+        Args: { p_importacoes: string[]; p_linhas: Json }
+        Returns: number
+      }
       resultados_discentes_agregados: {
         Args: { anos: string[] }
         Returns: Json

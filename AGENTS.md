@@ -1,4 +1,5 @@
 # Architecture rules
+- Both quantitative import paths preserve evaluated professor/subject names through `camposAvaliados`; metadata recovery compares complete score/context multisets per import before filling missing names, so existing scores and counts never change.
 - Collaborator and coordinator report matrices share `MatrizResultados` and its tested pure aggregation; use stored dimensions/areas and filtered section/course columns without applying the student axis mapping, so each audience retains its own classifications.
 - The combined student/teacher results tab applies the tested `selecionarAvaliacoesProfessor` helper before deriving filters and aggregations, so every view uses the same evaluation scope.
 - Result concept labels share the token-based ConceitoResultado component so summary cards and tables cannot diverge in color; chart palettes remain independent.

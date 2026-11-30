@@ -30,6 +30,7 @@ import StorytellingDiscentesSection from '@/components/StorytellingDiscentesSect
 import SugestoesImportacao from '@/components/SugestoesImportacao';
 import { ehPlanilhaSugestoes, lerArquivoSugestoes } from '@/lib/importar-sugestoes';
 import { MatrizResultados } from '@/components/MatrizResultados';
+import { camposAvaliados } from '@/lib/campos-avaliados';
 
 export interface ResultadoRow {
   semestre: string;
@@ -48,6 +49,8 @@ export interface ResultadoRow {
   media: number;
   conceito: string;
   tipoAvaliacao: string;
+  professor?: string | null;
+  disciplina?: string | null;
 }
 
 interface Importacao {
@@ -171,6 +174,7 @@ function parseNum(val: unknown): number {
 
 function parseRow(row: Record<string, unknown>, tipoAvaliacao: string, fallbackSemestre = ''): ResultadoRow {
   return {
+    ...camposAvaliados(row),
     semestre: String(row['SEMESTRE_LETIVO'] ?? row['SEMESTRE'] ?? '').trim() || fallbackSemestre,
     nivel: String(row['NIVEL'] ?? row['NÍVEL'] ?? '').trim() || tipoAvaliacao,
     curso: String(row['NOME_CURSO'] ?? row['NOME_SECAO'] ?? ''),
@@ -364,6 +368,8 @@ const ResultadosSection = () => {
             media: r.media,
             conceito: r.conceito,
             tipo_avaliacao: r.tipoAvaliacao,
+            professor: r.professor,
+            disciplina: r.disciplina,
           }));
           const { error } = await supabase.from('resultados').insert(batch);
           if (error) throw error;

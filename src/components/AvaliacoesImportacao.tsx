@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Upload, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ehPlanilhaSugestoes } from '@/lib/importar-sugestoes';
+import { camposAvaliados } from '@/lib/campos-avaliados';
 
 const PERFIS = [
   { value: 'Alunos', label: 'Aluno' }, { value: 'Professores', label: 'Professor' },
@@ -62,8 +63,7 @@ export default function AvaliacoesImportacao({ onImported }: { onImported?: () =
       dimensao: String(g(r, 'DIMENSAO')),
       area: String(colab ? g(r, 'NOME_SECAO') : g(r, 'AREA')),
       texto_questao: String(g(r, 'TEXTO_QUESTAO')),
-      professor: colab ? null : String(g(r, 'PROFESSOR_AVALIADO')) || null,
-      disciplina: colab ? null : String(g(r, 'DISCIPLINA_AVALIADA')) || null,
+      ...camposAvaliados({ PROFESSOR_AVALIADO: g(r, 'PROFESSOR_AVALIADO'), DISCIPLINA_AVALIADA: g(r, 'DISCIPLINA_AVALIADA') }),
       excelente: num(g(r, 'EXCELENTE')), bom: num(g(r, 'BOM')), atende_parcialmente: num(g(r, 'ATENDE_PARCIALMENTE')),
       regular: num(g(r, 'REGULAR')), muito_ruim: num(g(r, 'MUITO_RUIM_PÉSSIMO')), nao_se_aplica: num(g(r, 'NÃO_SE_APLICA')),
       total: num(g(r, 'TOTAL')), media: num(g(r, 'MEDIA')), conceito: String(g(r, 'CONCEITO')), tipo_avaliacao: perfil,
