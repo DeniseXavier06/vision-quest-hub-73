@@ -1,4 +1,5 @@
 # Architecture rules
+- The combined student/teacher results tab applies the tested `selecionarAvaliacoesProfessor` helper before deriving filters and aggregations, so every view uses the same evaluation scope.
 - Result concept labels share the token-based ConceitoResultado component so summary cards and tables cannot diverge in color; chart palettes remain independent.
 - Suggestions use a separate table and an atomic import function linked to import history, environment and profile; reuse the upload form in configuration and import history so suggestions never affect quantitative results or evaluator sessions.
 - Result uploads detect suggestion files before any write and reuse the suggestion form; deduplicate suggestions by trimmed evaluation context and semester, preserving identical text attached to distinct questions or evaluated people. The atomic import serializes by environment/profile and excludes existing contexts so reuploads never inflate stored totals.

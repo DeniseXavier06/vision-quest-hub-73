@@ -13,6 +13,7 @@ import {
   type LinhaResultado, mediaHierarquica, mediaQuestoes, percFavoravel, totalRespostas, conceito, corMedia,
 } from '@/lib/medidas';
 import type { ResultadoDiscente } from '@/lib/storytelling-discentes';
+import { selecionarAvaliacoesProfessor } from '@/lib/avaliacao-professor';
 
 interface LinhaDocente extends LinhaResultado {
   professor: string;
@@ -66,10 +67,12 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         muitoRuim: Number(muitoRuim), naoSeAplica: Number(naoSeAplica), total: Number(total),
         media: Number(somaMedia) / Number(n), peso: Number(n) })) as LinhaDocente[];
     })().catch((e) => { CACHE.delete(chave); throw e; }));
-    return CACHE.get(chave)!;
+    const resultado = CACHE.get(chave);
+    if (!resultado) return Promise.reject(new Error('Resultados indisponíveis'));
+    return resultado;
     };
     setLoading(true);
-    (isMisto ? Promise.all([carregar('discentes'), carregar('docentes')]).then(([a, b]) => [...a, ...b]) : carregar(isDisc ? 'discentes' : 'docentes')).then((r) => { if (!cancel) { setRows(r); setLoading(false); } }).catch(() => { if (!cancel) setLoading(false); });
+    carregar(isDisc || isMisto ? 'discentes' : 'docentes').then((r) => { if (!cancel) { setRows(isMisto ? selecionarAvaliacoesProfessor(r) : r); setLoading(false); } }).catch(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
   }, [isDisc, isMisto]);
 
@@ -180,7 +183,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
     <div className="space-y-6">
       <div>
         <h3 className="text-xl font-heading font-bold flex items-center gap-2"><GraduationCap className="w-5 h-5 text-primary" />{isMisto ? 'Discentes / Docentes' : isDisc ? 'Discentes' : 'Docentes'}</h3>
-        <p className="text-sm text-muted-foreground">{isMisto ? 'Resultados de alunos e professores, presenciais e EAD.' : isDisc ? 'Resultados dos alunos presenciais e EAD.' : 'Resultados dos perfis Professores e Professores EAD.'} Selecione vários semestres para comparar.</p>
+        <p className="text-sm text-muted-foreground">{isMisto ? 'Alunos avaliando o professor — Estratégias de Ensino, presencial e EAD.' : isDisc ? 'Resultados dos alunos presenciais e EAD.' : 'Resultados dos perfis Professores e Professores EAD.'} Selecione vários semestres para comparar.</p>
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
