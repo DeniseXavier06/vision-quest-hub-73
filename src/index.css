@@ -49,6 +49,12 @@
     --cpa-regular: 5 81% 56%;
     --cpa-muito-ruim: 1 71% 45%;
 
+    --resultado-conceito-excelente: 195 75% 48%;
+    --resultado-conceito-bom: 120 100% 25%;
+    --resultado-conceito-parcial: 45 100% 45%;
+    --resultado-conceito-regular: 45 100% 45%;
+    --resultado-conceito-muito-ruim: 0 100% 50%;
+
     --sidebar-background: 220 40% 13%;
     --sidebar-foreground: 220 20% 85%;
     --sidebar-primary: 200 65% 55%;
@@ -87,6 +93,19 @@
     --sidebar-accent-foreground: 220 15% 85%;
     --sidebar-border: 220 35% 14%;
     --sidebar-ring: 200 65% 55%;
+  }
+}
+
+@layer components {
+  .conceito-resultado[data-conceito='excelente'] { --conceito-cor: var(--resultado-conceito-excelente); }
+  .conceito-resultado[data-conceito='bom'] { --conceito-cor: var(--resultado-conceito-bom); }
+  .conceito-resultado[data-conceito='parcial'] { --conceito-cor: var(--resultado-conceito-parcial); }
+  .conceito-resultado[data-conceito='regular'] { --conceito-cor: var(--resultado-conceito-regular); }
+  .conceito-resultado[data-conceito='muito-ruim'] { --conceito-cor: var(--resultado-conceito-muito-ruim); }
+  .conceito-resultado[data-conceito] {
+    color: hsl(var(--conceito-cor));
+    border-color: hsl(var(--conceito-cor) / 0.5);
+    background-color: hsl(var(--conceito-cor) / 0.06);
   }
 }
 

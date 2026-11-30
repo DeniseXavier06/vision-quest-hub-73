@@ -6,6 +6,7 @@ import { Legend, Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContai
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ConceitoResultado } from '@/components/ConceitoResultado';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,12 +22,7 @@ const TODOS = '__todos__';
 const ANO_ATUAL = ['2026'];
 const titulos = ['O que os discentes revelam?', 'Médias por curso', 'Médias por dimensão', 'Médias por eixo', 'Médias por professor', 'Médias por área', 'Prioridades para os planos de ação', 'Da escuta à ação'];
 const fmt = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const classesConceito: Record<string, string> = {
-  Excelente: 'text-success border-success/40', Bom: 'text-info border-info/40',
-  'Atende Parcialmente': 'text-warning border-warning/40', Regular: 'text-destructive border-destructive/40',
-  'Muito Ruim': 'text-destructive border-destructive/40',
-};
-const ConceitoBadge = ({ valor }: { valor: string }) => <Badge variant="outline" className={cn('whitespace-nowrap', classesConceito[valor])}>{valor}</Badge>;
+const ConceitoBadge = ConceitoResultado;
 
 function GraficoMedias({ id, dados, cores, onClickBar }: { id: string; dados: ReturnType<typeof resumirGrupos>; cores: Record<string, string>; onClickBar?: (nome: string) => void }) {
   const ctl = useChartCustom(id, { series: Object.entries(cores).map(([k, c]) => ({ key: k, nome: k, cor: c })), legenda: false });
@@ -331,7 +327,7 @@ const StorytellingDiscentesSection = ({ trienio = false, publico = 'discentes', 
             <td className="border p-2">{a.area}</td>{a.porCurso.map((v, j) => <Fragment key={j}>{cel(v)}</Fragment>)}{cel(a.media, 'bg-foreground/90')}
             {i === 0 && <td rowSpan={e.areas.length} className="border bg-secondary text-center font-bold" style={{ color: e.media == null ? undefined : corMedia(e.media) }}>{sig(e.media)}</td>}</tr>))}
             <tr className="bg-primary/15 font-bold"><td colSpan={2} className="border p-2 text-right">MÉDIA</td>{m.mediaCursos.map((v, j) => <Fragment key={j}>{cel(v)}</Fragment>)}{cel(m.mediaGeral)}<td className="border" /></tr>
-            <tr className="bg-primary/15 font-bold"><td colSpan={2} className="border p-2 text-right">CONCEITO</td>{m.mediaCursos.map((v, j) => <td key={j} className="border text-center" style={{ color: v == null ? undefined : corMedia(v) }}>{v == null ? '–' : ab[conceito(v)]}</td>)}<td colSpan={2} className="border text-center">{m.mediaGeral == null ? '–' : ab[conceito(m.mediaGeral)]}</td></tr></tbody>
+            <tr className="bg-primary/15 font-bold"><td colSpan={2} className="border p-2 text-right">CONCEITO</td>{m.mediaCursos.map((v, j) => <td key={j} className="border text-center">{v == null ? '–' : <ConceitoResultado valor={ab[conceito(v)]} />}</td>)}<td colSpan={2} className="border text-center">{m.mediaGeral == null ? '–' : <ConceitoResultado valor={ab[conceito(m.mediaGeral)]} />}</td></tr></tbody>
         </table></div>
         <p className="text-xs text-muted-foreground">E = Excelente · B = Bom · AP = Atende Parcialmente · R = Regular · MR = Muito Ruim</p>
       </section> : null; })()}
