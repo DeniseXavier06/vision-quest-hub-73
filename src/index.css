@@ -97,6 +97,10 @@
 }
 
 @layer components {
+  .conceito-media[data-conceito='excelente'] { color: hsl(var(--resultado-conceito-excelente)); }
+  .conceito-media[data-conceito='bom'] { color: hsl(var(--resultado-conceito-bom)); }
+  .conceito-media[data-conceito='parcial'], .conceito-media[data-conceito='regular'] { color: hsl(var(--resultado-conceito-parcial)); }
+  .conceito-media[data-conceito='muito-ruim'] { color: hsl(var(--resultado-conceito-muito-ruim)); }
   .conceito-resultado[data-conceito='excelente'] { --conceito-cor: var(--resultado-conceito-excelente); }
   .conceito-resultado[data-conceito='bom'] { --conceito-cor: var(--resultado-conceito-bom); }
   .conceito-resultado[data-conceito='parcial'] { --conceito-cor: var(--resultado-conceito-parcial); }

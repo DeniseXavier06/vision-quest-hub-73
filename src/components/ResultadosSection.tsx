@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ConceitoResultado } from '@/components/ConceitoResultado';
+import { ConceitoResultado, MediaConceito } from '@/components/ConceitoResultado';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -1004,7 +1004,7 @@ const ResultadosSection = () => {
             const qs = new Map<string, typeof colabData>(); colabData.forEach(r => qs.set(r.textoQuestao, [...(qs.get(r.textoQuestao) || []), r]));
             const prio = [...qs.values()].filter(rs => { const x = mediaQuestoes(rs); return x > 0 && x < 4.1; }).length;
             return <div className="grid gap-4 md:grid-cols-4">{[{ l: 'Média geral', v: f(m), c: conceitoCPA(m) }, { l: '% favorável', v: `${f(percFavoravel(colabData))}%` }, { l: 'Respostas', v: totalRespostas(colabData).toLocaleString('pt-BR') }, { l: 'Questões prioritárias', v: String(prio) }].map(k =>
-              <Card key={k.l}><CardContent className="p-4"><p className="text-xs text-muted-foreground">{k.l}</p><p className="text-xl font-bold">{k.v}</p>{k.c && <ConceitoResultado valor={k.c} />}</CardContent></Card>)}</div>; })()}
+              <Card key={k.l}><CardContent className="p-4"><p className="text-xs text-muted-foreground">{k.l}</p><p className="text-xl font-bold">{k.c ? <MediaConceito valor={k.v} conceito={k.c} /> : k.v}</p>{k.c && <ConceitoResultado valor={k.c} />}</CardContent></Card>)}</div>; })()}
 
       {(grupo === 'colaborador' || grupo === 'coordenador') && (
         <Card>
@@ -1022,7 +1022,7 @@ const ResultadosSection = () => {
                 {colabPorSemestre.map((g) => (
                   <TableRow key={g.semestre}>
                     <TableCell className="font-medium">{g.semestre}</TableCell>
-                    <TableCell className="text-right font-medium">{g.media.toFixed(2)}</TableCell>
+                    <TableCell className="text-right font-medium"><MediaConceito valor={g.media.toFixed(2)} conceito={g.conceito} /></TableCell>
                     <TableCell><ConceitoResultado valor={g.conceito} /></TableCell>
                     <TableCell className="text-right">{g.favoravel.toFixed(1)}%</TableCell>
                     <TableCell className="text-right">{g.respostas.toLocaleString('pt-BR')}</TableCell>

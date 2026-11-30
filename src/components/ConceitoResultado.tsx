@@ -13,3 +13,7 @@ export function ConceitoResultado({ valor, className }: { valor: string; classNa
   const chave = valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toUpperCase();
   return <Badge variant="outline" className={cn('conceito-resultado whitespace-normal', className)} data-conceito={codigos[chave]}>{valor}</Badge>;
 }
+export function MediaConceito({ valor, conceito, className }: { valor: string; conceito: string; className?: string }) {
+  const chave = conceito.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ').trim().toUpperCase();
+  return <span className={cn('conceito-media', className)} data-conceito={codigos[chave]}>{valor}</span>;
+}

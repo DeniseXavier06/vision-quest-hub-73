@@ -3,7 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Cartes
 import { Loader2, GraduationCap, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ConceitoResultado } from '@/components/ConceitoResultado';
+import { ConceitoResultado, MediaConceito } from '@/components/ConceitoResultado';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -228,7 +228,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         ].map((k) => (
           <Card key={k.l}><CardContent className="p-4">
             <p className="text-xs text-muted-foreground">{k.l}</p>
-            {k.l === 'Conceito' ? <ConceitoResultado valor={k.v} className="mt-1 text-xl" /> : <p className="text-xl font-bold">{k.v}</p>}
+            {k.l === 'Conceito' ? <ConceitoResultado valor={k.v} className="mt-1 text-xl" /> : <p className="text-xl font-bold">{k.l === 'Média Geral' ? <MediaConceito valor={k.v} conceito={conceito(mediaGeral)} /> : k.v}</p>}
           </CardContent></Card>
         ))}
       </div>
@@ -245,7 +245,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
               {geral.map((g) => (
                 <TableRow key={g.semestre}>
                   <TableCell className="font-medium">{g.semestre}</TableCell>
-                  <TableCell className="text-right font-medium">{g.media.toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-medium"><MediaConceito valor={g.media.toFixed(2)} conceito={g.conceito} /></TableCell>
                   <TableCell><ConceitoResultado valor={g.conceito} /></TableCell>
                   <TableCell className="text-right">{g.favoravel.toFixed(1)}%</TableCell>
                   <TableCell className="text-right">{g.respostas.toLocaleString('pt-BR')}</TableCell>
