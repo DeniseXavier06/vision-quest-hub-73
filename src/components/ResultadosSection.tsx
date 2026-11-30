@@ -985,7 +985,27 @@ const ResultadosSection = () => {
         />
       ) : (<>
 
-      {grupo === 'colaborador' && (
+      {/* Filters */}
+      <div className="flex flex-wrap gap-3 items-center">
+        <div className="relative flex-1 min-w-[200px] max-w-[300px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Pesquisar..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }} className="pl-9" />
+        </div>
+        <SearchableSelect value={filterSemestre} onValueChange={(v) => { setFilterSemestre(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os semestres' }, ...filterOptions.semestres.map((s) => ({ value: s, label: s }))]} placeholder="Semestre" className="w-[180px]" />
+        <SearchableSelect value={filterNivel} onValueChange={(v) => { setFilterNivel(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os níveis' }, ...filterOptions.niveis.map((s) => ({ value: s, label: s }))]} placeholder="Nível" className="w-[180px]" />
+        <SearchableSelect value={filterCurso} onValueChange={(v) => { setFilterCurso(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os cursos' }, ...filterOptions.cursos.map((s) => ({ value: s, label: s }))]} placeholder="Curso" className="w-[200px]" />
+        <SearchableSelect value={filterDimensao} onValueChange={(v) => { setFilterDimensao(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as dimensões' }, ...filterOptions.dimensoes.map((s) => ({ value: s, label: s }))]} placeholder="Dimensão" className="w-[200px]" />
+        <SearchableSelect value={filterArea} onValueChange={(v) => { setFilterArea(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as áreas' }, ...filterOptions.areas.map((s) => ({ value: s, label: s }))]} placeholder="Área" className="w-[200px]" />
+        <Button variant="ghost" size="sm" onClick={clearFilters}>Limpar filtros</Button>
+      </div>
+
+          {(() => { const m = mediaQuestoes(colabData); const f = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const qs = new Map<string, typeof colabData>(); colabData.forEach(r => qs.set(r.textoQuestao, [...(qs.get(r.textoQuestao) || []), r]));
+            const prio = [...qs.values()].filter(rs => { const x = mediaQuestoes(rs); return x > 0 && x < 4.1; }).length;
+            return <div className="grid gap-4 md:grid-cols-4">{[{ l: 'Média geral', v: f(m), c: conceitoCPA(m) }, { l: '% favorável', v: `${f(percFavoravel(colabData))}%` }, { l: 'Respostas', v: totalRespostas(colabData).toLocaleString('pt-BR') }, { l: 'Questões prioritárias', v: String(prio) }].map(k =>
+              <Card key={k.l}><CardContent className="p-4"><p className="text-xs text-muted-foreground">{k.l}</p><p className="text-xl font-bold">{k.v}</p>{k.c && <Badge variant="outline">{k.c}</Badge>}</CardContent></Card>)}</div>; })()}
+
+      {(grupo === 'colaborador' || grupo === 'coordenador') && (
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Visão geral por semestre</CardTitle></CardHeader>
           <CardContent>
@@ -1036,96 +1056,7 @@ const ResultadosSection = () => {
         </CardContent></Card>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-3 items-center">
-        <div className="relative flex-1 min-w-[200px] max-w-[300px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Pesquisar..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }} className="pl-9" />
-        </div>
-        <SearchableSelect value={filterSemestre} onValueChange={(v) => { setFilterSemestre(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os semestres' }, ...filterOptions.semestres.map((s) => ({ value: s, label: s }))]} placeholder="Semestre" className="w-[180px]" />
-        <SearchableSelect value={filterNivel} onValueChange={(v) => { setFilterNivel(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os níveis' }, ...filterOptions.niveis.map((s) => ({ value: s, label: s }))]} placeholder="Nível" className="w-[180px]" />
-        <SearchableSelect value={filterCurso} onValueChange={(v) => { setFilterCurso(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os cursos' }, ...filterOptions.cursos.map((s) => ({ value: s, label: s }))]} placeholder="Curso" className="w-[200px]" />
-        <SearchableSelect value={filterDimensao} onValueChange={(v) => { setFilterDimensao(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as dimensões' }, ...filterOptions.dimensoes.map((s) => ({ value: s, label: s }))]} placeholder="Dimensão" className="w-[200px]" />
-        <SearchableSelect value={filterArea} onValueChange={(v) => { setFilterArea(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as áreas' }, ...filterOptions.areas.map((s) => ({ value: s, label: s }))]} placeholder="Área" className="w-[200px]" />
-        <Button variant="ghost" size="sm" onClick={clearFilters}>Limpar filtros</Button>
-      </div>
-
-      {/* Charts Row 1 - hidden when viewing Colaboradores */}
-      {grupo !== 'colaborador' && (<>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" />Registros por Curso<ChartFontControl chartId="cursoBar" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
-          <CardContent>
-            <div className="h-[350px]" onDoubleClick={handleCursoChartDoubleClick} title="Duplo clique para resetar filtro">
-              {chartByCurso.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={chartByCurso} layout="vertical" margin={{ top: 5, right: 40, left: 10, bottom: 5 }}>
-                    <XAxis xAxisId="reg" type="number" tick={{ fontSize: fs('cursoBar') }} />
-                    <XAxis xAxisId="media" type="number" orientation="top" domain={[0, 5]} tick={{ fontSize: fs('cursoBar') - 1 }} stroke="hsl(var(--primary))" />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: fs('cursoBar') - 1 }} width={150} />
-                    <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('cursoBar')}px` }} formatter={(value: number, name: string) => name === 'Média' ? [Number(value).toFixed(2), 'Média'] : [value, 'Registros']} />
-                    <Legend wrapperStyle={{ fontSize: `${fs('cursoBar')}px` }} />
-                    <Bar xAxisId="reg" dataKey="registros" name="Registros" radius={[0, 4, 4, 0]} label={renderHBarLabel} onClick={handleCursoBarClick} cursor="pointer">{chartByCurso.map((_, idx) => (<Cell key={idx} fill={chartColors[idx % chartColors.length]} />))}</Bar>
-                    <Line xAxisId="media" dataKey="media" name="Média" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4 }} label={{ position: 'right', fontSize: fs('cursoBar') - 1, fill: 'hsl(var(--primary))', formatter: (v: number) => v ? v.toFixed(2) : '' }} />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              ) : <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-heading flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-primary" />Análise por Curso
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[350px] overflow-y-auto pr-2 space-y-3">
-              {analiseCursos.length > 0 ? analiseCursos.map((c) => (
-                <div key={c.curso} className="border rounded-lg p-3 bg-muted/30">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-semibold text-sm">{c.curso}</h4>
-                    <Badge style={{ backgroundColor: getMediaColor(c.mediaGeral), color: 'white' }} className="text-xs">
-                      Média {c.mediaGeral.toFixed(2)}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div>
-                      <p className="font-medium text-emerald-700 dark:text-emerald-400 mb-1">✓ Principais pontos identificados (Excelente / Bom)</p>
-                      {c.fortes.length > 0 ? (
-                        <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                          {c.fortes.map((a) => (
-                            <li key={a.nome}><span className="text-foreground">{a.nome.length > 90 ? a.nome.substring(0, 90) + '…' : a.nome}</span> — {a.pctPositivo.toFixed(0)}% Exc+Bom</li>
-                          ))}
-                        </ul>
-                      ) : <p className="text-muted-foreground italic">Nenhum item com ≥ 60% de avaliações Excelente/Bom.</p>}
-                    </div>
-                    <div>
-                      <p className="font-medium text-amber-700 dark:text-amber-400 mb-1">⚠ Pontos de atenção (Atende Parcialmente)</p>
-                      {c.atencao.length > 0 ? (
-                        <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                          {c.atencao.map((a) => (
-                            <li key={a.nome}><span className="text-foreground">{a.nome.length > 90 ? a.nome.substring(0, 90) + '…' : a.nome}</span> — {a.pctAp.toFixed(0)}% AP{a.pctCritico >= 10 ? ` · ${a.pctCritico.toFixed(0)}% crítico` : ''}</li>
-                          ))}
-                        </ul>
-                      ) : <p className="text-muted-foreground italic">Sem itens com concentração relevante em "Atende Parcialmente".</p>}
-                    </div>
-                    <div>
-                      <p className="font-medium text-primary mb-1">→ Ações propostas</p>
-                      <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                        {c.acoes.map((a, i) => (<li key={i}>{a}</li>))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
+      {grupo === 'coordenador' && (<>
       {/* Charts Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
@@ -1164,111 +1095,6 @@ const ResultadosSection = () => {
         </Card>
       </div>
 
-      {/* Análise por Dimensão e por Área */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-heading flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-primary" />Análise por Dimensão
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[350px] overflow-y-auto pr-2 space-y-3">
-              {analiseDimensoes.length > 0 ? analiseDimensoes.map((d) => (
-                <div key={d.dimensao} className="border rounded-lg p-3 bg-muted/30">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-semibold text-sm">{d.dimensao}</h4>
-                    <Badge style={{ backgroundColor: getMediaColor(d.mediaGeral), color: 'white' }} className="text-xs">
-                      Média {d.mediaGeral.toFixed(2)}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div>
-                      <p className="font-medium text-emerald-700 dark:text-emerald-400 mb-1">✓ Principais pontos identificados (Excelente / Bom)</p>
-                      {d.fortes.length > 0 ? (
-                        <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                          {d.fortes.map((a) => (
-                            <li key={a.nome}><span className="text-foreground">{a.nome.length > 90 ? a.nome.substring(0, 90) + '…' : a.nome}</span> — {a.pctPositivo.toFixed(0)}% Exc+Bom</li>
-                          ))}
-                        </ul>
-                      ) : <p className="text-muted-foreground italic">Nenhum item com ≥ 60% de avaliações Excelente/Bom.</p>}
-                    </div>
-                    <div>
-                      <p className="font-medium text-amber-700 dark:text-amber-400 mb-1">⚠ Pontos de atenção (Atende Parcialmente)</p>
-                      {d.atencao.length > 0 ? (
-                        <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                          {d.atencao.map((a) => (
-                            <li key={a.nome}><span className="text-foreground">{a.nome.length > 90 ? a.nome.substring(0, 90) + '…' : a.nome}</span> — {a.pctAp.toFixed(0)}% AP{a.pctCritico >= 10 ? ` · ${a.pctCritico.toFixed(0)}% crítico` : ''}</li>
-                          ))}
-                        </ul>
-                      ) : <p className="text-muted-foreground italic">Sem itens com concentração relevante em "Atende Parcialmente".</p>}
-                    </div>
-                    <div>
-                      <p className="font-medium text-primary mb-1">→ Ações propostas</p>
-                      <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                        {d.acoes.map((a, i) => (<li key={i}>{a}</li>))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-heading flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary" />Análise por Área
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[350px] overflow-y-auto pr-2 space-y-3">
-              {analiseAreas.length > 0 ? analiseAreas.map((a) => (
-                <div key={a.area} className="border rounded-lg p-3 bg-muted/30">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-semibold text-sm">{a.area}</h4>
-                    <Badge style={{ backgroundColor: getMediaColor(a.mediaGeral), color: 'white' }} className="text-xs">
-                      Média {a.mediaGeral.toFixed(2)}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div>
-                      <p className="font-medium text-emerald-700 dark:text-emerald-400 mb-1">✓ Principais pontos identificados (Excelente / Bom)</p>
-                      {a.fortes.length > 0 ? (
-                        <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                          {a.fortes.map((q) => (
-                            <li key={q.nome}><span className="text-foreground">{q.nome.length > 90 ? q.nome.substring(0, 90) + '…' : q.nome}</span> — {q.pctPositivo.toFixed(0)}% Exc+Bom</li>
-                          ))}
-                        </ul>
-                      ) : <p className="text-muted-foreground italic">Nenhum item com ≥ 60% de avaliações Excelente/Bom.</p>}
-                    </div>
-                    <div>
-                      <p className="font-medium text-amber-700 dark:text-amber-400 mb-1">⚠ Pontos de atenção (Atende Parcialmente)</p>
-                      {a.atencao.length > 0 ? (
-                        <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                          {a.atencao.map((q) => (
-                            <li key={q.nome}><span className="text-foreground">{q.nome.length > 90 ? q.nome.substring(0, 90) + '…' : q.nome}</span> — {q.pctAp.toFixed(0)}% AP{q.pctCritico >= 10 ? ` · ${q.pctCritico.toFixed(0)}% crítico` : ''}</li>
-                          ))}
-                        </ul>
-                      ) : <p className="text-muted-foreground italic">Sem itens com concentração relevante em "Atende Parcialmente".</p>}
-                    </div>
-                    <div>
-                      <p className="font-medium text-primary mb-1">→ Ações propostas</p>
-                      <ul className="list-disc list-inside text-muted-foreground space-y-0.5">
-                        {a.acoes.map((ac, i) => (<li key={i}>{ac}</li>))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
       </>)}
 
       {/* === Colaboradores Section - only when nivel = Colaboradores === */}
@@ -1282,12 +1108,6 @@ const ResultadosSection = () => {
             </h3>
             <p className="text-sm text-muted-foreground mt-1">Visão específica dos resultados do perfil Colaboradores</p>
           </div>
-          {(() => { const m = mediaQuestoes(colabData); const f = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const qs = new Map<string, typeof colabData>(); colabData.forEach(r => qs.set(r.textoQuestao, [...(qs.get(r.textoQuestao) || []), r]));
-            const prio = [...qs.values()].filter(rs => { const x = mediaQuestoes(rs); return x > 0 && x < 4.1; }).length;
-            return <div className="grid gap-4 md:grid-cols-4">{[{ l: 'Média geral', v: f(m), c: conceitoCPA(m) }, { l: '% favorável', v: `${f(percFavoravel(colabData))}%` }, { l: 'Respostas', v: totalRespostas(colabData).toLocaleString('pt-BR') }, { l: 'Questões prioritárias', v: String(prio) }].map(k =>
-              <Card key={k.l}><CardContent className="p-4"><p className="text-xs text-muted-foreground">{k.l}</p><p className="text-xl font-bold">{k.v}</p>{k.c && <Badge variant="outline">{k.c}</Badge>}</CardContent></Card>)}</div>; })()}
-
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><Layers className="w-4 h-4 text-primary" />Radar — Média por Dimensão<ChartFontControl chartId="radarDim" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
