@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.tmp_nomes_avaliados IS 'DEPRECATED: staging used once to recover evaluated names; unused.';
