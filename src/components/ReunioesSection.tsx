@@ -18,6 +18,8 @@ interface Reuniao {
   tipo: string;
   status: 'agendada' | 'realizada' | 'cancelada';
   local: string;
+  departamento?: string | null;
+  email_participantes?: string | null;
 }
 
 const statusOptions = [
@@ -38,6 +40,8 @@ const emptyReuniao: Omit<Reuniao, 'id'> = {
   tipo: '',
   status: 'agendada',
   local: '',
+  departamento: '',
+  email_participantes: '',
 };
 
 const DAYS_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -55,6 +59,16 @@ const ReunioesSection = () => {
   const [viewing, setViewing] = useState<Reuniao | null>(null);
   const [deleting, setDeleting] = useState<Reuniao | null>(null);
   const [form, setForm] = useState<Omit<Reuniao, 'id'>>(emptyReuniao);
+  const [usuarios, setUsuarios] = useState<{ email: string; departamento: string | null; tipo_usuario: string }[]>([]);
+  useEffect(() => { supabase.from('usuarios_cpa').select('email,departamento,tipo_usuario').eq('ativo', true).in('tipo_usuario', ['coordenador', 'gestor']).then(({ data }) => setUsuarios(data || [])); }, []);
+  const departamentos = useMemo(() => [...new Set(usuarios.map(u => u.departamento).filter(Boolean) as string[])].sort(), [usuarios]);
+  const ehRemoto = (local: string) => local.trim().toLowerCase() === 'remoto';
+  const emailsDe = (dep: string) => usuarios.filter(u => u.departamento === dep).map(u => u.email).join(', ');
+  const mudarForm = (patch: Partial<Omit<Reuniao, 'id'>>) => setForm(f => {
+    const n = { ...f, ...patch };
+    if (('departamento' in patch || 'local' in patch) && ehRemoto(n.local) && n.departamento) n.email_participantes = emailsDe(n.departamento);
+    return n;
+  });
 
   const fetchReunioes = async () => {
     const { data, error } = await supabase.from('reunioes').select('*').order('data_hora', { ascending: false });
@@ -115,7 +129,7 @@ const ReunioesSection = () => {
   const openNew = () => { setEditing(null); setForm(emptyReuniao); setDialogOpen(true); };
   const openEdit = (r: Reuniao) => {
     setEditing(r);
-    setForm({ titulo: r.titulo, data_hora: r.data_hora ? new Date(r.data_hora).toISOString().slice(0, 16) : '', tipo: r.tipo, status: r.status, local: r.local });
+    setForm({ titulo: r.titulo, data_hora: r.data_hora ? new Date(r.data_hora).toISOString().slice(0, 16) : '', tipo: r.tipo, status: r.status, local: r.local, departamento: r.departamento || '', email_participantes: r.email_participantes || '' });
     setDialogOpen(true);
   };
   const openView = (r: Reuniao) => { setViewing(r); setViewDialogOpen(true); };
@@ -133,11 +147,11 @@ const ReunioesSection = () => {
     if (!form.titulo || !form.data_hora || !form.tipo || !form.local) { toast.error('Preencha todos os campos obrigatórios'); return; }
     const dataHoraISO = toLocalISO(form.data_hora);
     if (editing) {
-      const { error } = await supabase.from('reunioes').update({ titulo: form.titulo, data_hora: dataHoraISO, tipo: form.tipo, status: form.status, local: form.local }).eq('id', editing.id);
+      const { error } = await supabase.from('reunioes').update({ titulo: form.titulo, data_hora: dataHoraISO, tipo: form.tipo, status: form.status, local: form.local, departamento: form.departamento || null, email_participantes: form.email_participantes || null }).eq('id', editing.id);
       if (error) { toast.error('Erro ao atualizar'); return; }
       toast.success('Reunião atualizada');
     } else {
-      const { error } = await supabase.from('reunioes').insert({ titulo: form.titulo, data_hora: dataHoraISO, tipo: form.tipo, status: form.status, local: form.local });
+      const { error } = await supabase.from('reunioes').insert({ titulo: form.titulo, data_hora: dataHoraISO, tipo: form.tipo, status: form.status, local: form.local, departamento: form.departamento || null, email_participantes: form.email_participantes || null });
       if (error) { toast.error('Erro ao inserir'); return; }
       toast.success('Reunião criada');
     }
@@ -287,7 +301,15 @@ const ReunioesSection = () => {
           <div className="space-y-4">
             <div><Label>Título *</Label><Input value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} /></div>
             <div><Label>Data e Hora *</Label><Input type="datetime-local" value={form.data_hora} onChange={(e) => setForm({ ...form, data_hora: e.target.value })} /></div>
-            <div><Label>Local *</Label><Input value={form.local} onChange={(e) => setForm({ ...form, local: e.target.value })} /></div>
+            <div><Label>Local *</Label><Input value={form.local} onChange={(e) => mudarForm({ local: e.target.value })} placeholder="Ex: Unirios ou Remoto" /></div>
+            <div>
+              <Label>Departamento (coordenadores e gestores)</Label>
+              <Select value={form.departamento || ''} onValueChange={(v) => mudarForm({ departamento: v })}>
+                <SelectTrigger aria-label="Departamento"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                <SelectContent>{departamentos.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div><Label>E-mail da reunião</Label><Input value={form.email_participantes || ''} onChange={(e) => setForm({ ...form, email_participantes: e.target.value })} placeholder={ehRemoto(form.local) ? 'Preenchido ao escolher o departamento' : 'Opcional'} /></div>
             <div><Label>Tipo *</Label><Input value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })} placeholder="Ex: Ordinária, Extraordinária" /></div>
             <div>
               <Label>Status</Label>
@@ -314,6 +336,8 @@ const ReunioesSection = () => {
               <div><span className="font-semibold">Data/Hora:</span> {new Date(viewing.data_hora).toLocaleString('pt-BR')}</div>
               <div><span className="font-semibold">Local:</span> {viewing.local}</div>
               <div><span className="font-semibold">Tipo:</span> {viewing.tipo}</div>
+              {viewing.departamento && <div><span className="font-semibold">Departamento:</span> {viewing.departamento}</div>}
+              {viewing.email_participantes && <div><span className="font-semibold">E-mail:</span> {viewing.email_participantes}</div>}
               <div><span className="font-semibold">Status:</span> {statusLabels[viewing.status] || viewing.status}</div>
             </div>
           )}

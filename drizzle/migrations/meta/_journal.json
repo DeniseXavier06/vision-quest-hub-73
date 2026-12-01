@@ -92,6 +92,13 @@
       "when": 1796126961505,
       "tag": "0012_deprecate_staging_nomes_avaliados",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796127028356,
+      "tag": "0013_reunioes_departamento_email",
+      "breakpoints": true
     }
   ]
 }

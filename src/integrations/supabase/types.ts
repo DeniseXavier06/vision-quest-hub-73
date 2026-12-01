@@ -851,6 +851,8 @@ export type Database = {
         Row: {
           created_at: string
           data_hora: string
+          departamento: string | null
+          email_participantes: string | null
           id: string
           local: string
           status: Database["public"]["Enums"]["status_reuniao"]
@@ -862,6 +864,8 @@ export type Database = {
         Insert: {
           created_at?: string
           data_hora: string
+          departamento?: string | null
+          email_participantes?: string | null
           id?: string
           local: string
           status?: Database["public"]["Enums"]["status_reuniao"]
@@ -872,6 +876,8 @@ export type Database = {
         Update: {
           created_at?: string
           data_hora?: string
+          departamento?: string | null
+          email_participantes?: string | null
           id?: string
           local?: string
           status?: Database["public"]["Enums"]["status_reuniao"]

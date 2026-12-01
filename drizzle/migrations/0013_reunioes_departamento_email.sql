@@ -1,0 +1,1 @@
+ALTER TABLE public.reunioes ADD COLUMN departamento text, ADD COLUMN email_participantes text;
