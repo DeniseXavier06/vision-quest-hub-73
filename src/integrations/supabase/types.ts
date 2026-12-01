@@ -30,6 +30,7 @@ export type Database = {
           status: Database["public"]["Enums"]["status_acao"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area?: string
           created_at?: string
@@ -68,6 +69,7 @@ export type Database = {
           dimensao_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           ambiente_id: string
           dimensao_id: string
@@ -101,6 +103,7 @@ export type Database = {
           id: string
           perfil: Database["public"]["Enums"]["perfil_avaliacao"]
         }
+        ComputedFields: never
         Insert: {
           ambiente_id: string
           id?: string
@@ -134,6 +137,7 @@ export type Database = {
           semestre_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -176,8 +180,9 @@ export type Database = {
           nome: string
           updated_at: string
           user_id: string
-          workbook: Json
+          workbook: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descricao?: string | null
@@ -185,7 +190,7 @@ export type Database = {
           nome: string
           updated_at?: string
           user_id: string
-          workbook?: Json
+          workbook?: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -194,7 +199,7 @@ export type Database = {
           nome?: string
           updated_at?: string
           user_id?: string
-          workbook?: Json
+          workbook?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -209,6 +214,7 @@ export type Database = {
           ordem: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -252,6 +258,7 @@ export type Database = {
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_fim: string
@@ -296,6 +303,7 @@ export type Database = {
           semestre: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           ambiente_id: string
           codigo_turma?: string
@@ -351,6 +359,7 @@ export type Database = {
           sigla: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -391,6 +400,7 @@ export type Database = {
           ordem: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -422,6 +432,7 @@ export type Database = {
           turma_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           carga_horaria?: number
@@ -465,6 +476,7 @@ export type Database = {
           total_registros: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ambiente_id?: string | null
           created_at?: string
@@ -508,6 +520,7 @@ export type Database = {
           id: string
           perfil: Database["public"]["Enums"]["perfil_avaliacao"]
         }
+        ComputedFields: never
         Insert: {
           ambiente_id: string
           campo_arquivo: string
@@ -544,6 +557,7 @@ export type Database = {
           numero: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -581,6 +595,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aprovado?: boolean
           created_at?: string
@@ -610,6 +625,7 @@ export type Database = {
           texto: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           ativo?: boolean
@@ -649,7 +665,7 @@ export type Database = {
       }
       relatorios: {
         Row: {
-          campos_selecionados: Json
+          campos_selecionados: NonNullable<Json>
           configuracao: Json | null
           created_at: string
           descricao: string | null
@@ -660,8 +676,9 @@ export type Database = {
           titulo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          campos_selecionados?: Json
+          campos_selecionados?: NonNullable<Json>
           configuracao?: Json | null
           created_at?: string
           descricao?: string | null
@@ -673,7 +690,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          campos_selecionados?: Json
+          campos_selecionados?: NonNullable<Json>
           configuracao?: Json | null
           created_at?: string
           descricao?: string | null
@@ -697,6 +714,7 @@ export type Database = {
           questao_id: string
           sessao_id: string
         }
+        ComputedFields: never
         Insert: {
           ambiente_id: string
           created_at?: string
@@ -772,6 +790,7 @@ export type Database = {
           tipo_avaliacao: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           area?: string
           atende_parcialmente?: number
@@ -839,6 +858,7 @@ export type Database = {
           titulo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_hora: string
@@ -871,6 +891,7 @@ export type Database = {
           periodo: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ano: number
           ativo?: boolean
@@ -902,6 +923,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_setor"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -945,6 +967,7 @@ export type Database = {
           sugestao: string
           texto_questao: string
         }
+        ComputedFields: never
         Insert: {
           ambiente_id: string
           area?: string
@@ -1002,6 +1025,25 @@ export type Database = {
           },
         ]
       }
+      tmp_nomes_avaliados: {
+        Row: {
+          disciplina: string | null
+          id: string
+          professor: string
+        }
+        ComputedFields: never
+        Insert: {
+          disciplina?: string | null
+          id: string
+          professor: string
+        }
+        Update: {
+          disciplina?: string | null
+          id?: string
+          professor?: string
+        }
+        Relationships: []
+      }
       turmas: {
         Row: {
           ativo: boolean
@@ -1013,6 +1055,7 @@ export type Database = {
           periodo_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           codigo?: string
@@ -1057,6 +1100,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1083,6 +1127,7 @@ export type Database = {
           tipo_usuario: Database["public"]["Enums"]["tipo_usuario"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           cargo?: string | null
@@ -1136,7 +1181,7 @@ export type Database = {
         }
         Returns: string
       }
-      is_staff: { Args: never; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       recuperar_nomes_avaliados: {
         Args: { p_importacoes: string[]; p_linhas: Json }
         Returns: number

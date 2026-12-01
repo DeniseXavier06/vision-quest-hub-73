@@ -78,6 +78,13 @@
       "when": 1796050746157,
       "tag": "0010_scope_evaluated_name_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796125952348,
+      "tag": "0011_staging_nomes_avaliados",
+      "breakpoints": true
     }
   ]
 }
