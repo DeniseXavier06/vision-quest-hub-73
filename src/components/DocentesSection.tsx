@@ -40,6 +40,9 @@ interface Props {
   perfil?: 'docentes' | 'discentes' | 'discentes-docentes';
   complementos?: (dados: ResultadoDiscente[], semestres: string[], semestresSugestoes: string[]) => ReactNode;
 }
+const Capitulo = ({ n, titulo, texto }: { n: number; titulo: string; texto: string }) => (
+  <div className="flex items-start gap-3 border-t pt-6"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span><div><h3 className="text-xl font-bold">{titulo}</h3><p className="text-sm text-muted-foreground">{texto}</p></div></div>
+);
 const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   const isDisc = perfil === 'discentes';
   const isMisto = perfil === 'discentes-docentes';
@@ -227,6 +230,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         <Button variant="ghost" size="sm" onClick={() => { setNivel(TODOS); setSemestresSel([]); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }}>Limpar filtros</Button>
       </div>
 
+      {complementos && <Capitulo n={1} titulo="Panorama" texto="Onde estamos: média, conceito e evolução por semestre." />}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { l: 'Média Geral', v: mediaGeral.toFixed(2) },
@@ -264,8 +268,10 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         </CardContent>
       </Card>
 
+      {complementos && <Capitulo n={2} titulo="Onde estão as diferenças" texto="Comparação por dimensão, eixo e área para localizar forças e fragilidades." />}
       {GRUPOS.filter((g) => (!isMisto || ['curso', 'professor', 'disciplina'].includes(g.id)) && (!isDisc || (g.id !== 'professor' && g.id !== 'disciplina')) && (!complementos || g.id !== 'curso')).map((g) => renderGrafico(g.id, g.rotulo))}
 
+      {complementos && <Capitulo n={3} titulo="O que cada questão mostra" texto="Evidências por questão para entender as causas das médias." />}
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-base">Questões — média e conceito</CardTitle></CardHeader>
         <CardContent>
@@ -296,6 +302,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         </CardContent>
       </Card>
 
+      {complementos && <Capitulo n={4} titulo="Do diagnóstico à ação" texto="Leitura por curso, prioridades, encaminhamentos e a voz dos respondentes." />}
       {complementos?.(filtrado, semestresAtivos, semestresSel.length ? semestresSel : ['2024.2', '2025.2', '2026.2'])}
     </div>
   );
