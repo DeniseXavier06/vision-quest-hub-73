@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Users, MapPin, Clock, Search, Plus, Pencil, Trash2, Eye, List, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { horarioParaFormulario, horarioParaSalvar } from '@/lib/reunioes-horario';
 
 interface Reuniao {
   id: string;
@@ -129,23 +130,15 @@ const ReunioesSection = () => {
   const openNew = () => { setEditing(null); setForm(emptyReuniao); setDialogOpen(true); };
   const openEdit = (r: Reuniao) => {
     setEditing(r);
-    setForm({ titulo: r.titulo, data_hora: r.data_hora ? new Date(r.data_hora).toISOString().slice(0, 16) : '', tipo: r.tipo, status: r.status, local: r.local, departamento: r.departamento || '', email_participantes: r.email_participantes || '' });
+    setForm({ titulo: r.titulo, data_hora: horarioParaFormulario(r.data_hora), tipo: r.tipo, status: r.status, local: r.local, departamento: r.departamento || '', email_participantes: r.email_participantes || '' });
     setDialogOpen(true);
   };
   const openView = (r: Reuniao) => { setViewing(r); setViewDialogOpen(true); };
   const openDelete = (r: Reuniao) => { setDeleting(r); setDeleteDialogOpen(true); };
 
-  const toLocalISO = (dtLocal: string) => {
-    const d = new Date(dtLocal);
-    const offset = -d.getTimezoneOffset();
-    const sign = offset >= 0 ? '+' : '-';
-    const pad = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, '0');
-    return `${dtLocal}:00${sign}${pad(offset / 60)}:${pad(offset % 60)}`;
-  };
-
   const handleSave = async () => {
     if (!form.titulo || !form.data_hora || !form.tipo || !form.local) { toast.error('Preencha todos os campos obrigatórios'); return; }
-    const dataHoraISO = toLocalISO(form.data_hora);
+    const dataHoraISO = horarioParaSalvar(form.data_hora);
     if (editing) {
       const { error } = await supabase.from('reunioes').update({ titulo: form.titulo, data_hora: dataHoraISO, tipo: form.tipo, status: form.status, local: form.local, departamento: form.departamento || null, email_participantes: form.email_participantes || null }).eq('id', editing.id);
       if (error) { toast.error('Erro ao atualizar'); return; }

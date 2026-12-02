@@ -1,4 +1,5 @@
 # Architecture rules
+- Meeting datetime-local fields use the shared tested local-time conversion helpers for editing and saving, so UTC storage cannot shift the displayed time on each edit.
 - Both quantitative import paths preserve evaluated professor/subject names through `camposAvaliados`; metadata recovery compares complete score/context multisets per import before filling missing names, so existing scores and counts never change.
 - Collaborator and coordinator report matrices share `MatrizResultados` and its tested pure aggregation; use stored dimensions/areas and filtered section/course columns without applying the student axis mapping, so each audience retains its own classifications.
 - The combined student/teacher results tab applies the tested `selecionarAvaliacoesProfessor` helper before deriving filters and aggregations, so every view uses the same evaluation scope.
