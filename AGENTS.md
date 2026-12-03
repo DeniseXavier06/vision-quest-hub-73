@@ -1,4 +1,5 @@
 # Architecture rules
+- Student results PDF exports consume the same tested filter helper and CPA measures as the panel, with all filtered groups, questions and priorities paginated instead of restricted to visible rows.
 - Meeting datetime-local fields use the shared tested local-time conversion helpers for editing and saving, so UTC storage cannot shift the displayed time on each edit.
 - Both quantitative import paths preserve evaluated professor/subject names through `camposAvaliados`; metadata recovery compares complete score/context multisets per import before filling missing names, so existing scores and counts never change.
 - Collaborator and coordinator report matrices share `MatrizResultados` and its tested pure aggregation; use stored dimensions/areas and filtered section/course columns without applying the student axis mapping, so each audience retains its own classifications.

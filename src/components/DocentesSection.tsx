@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Legend } from 'recharts';
-import { Loader2, GraduationCap, ChevronDown } from 'lucide-react';
+import { Loader2, GraduationCap, ChevronDown, FileDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConceitoResultado, MediaConceito } from '@/components/ConceitoResultado';
@@ -14,6 +14,8 @@ import {
 } from '@/lib/medidas';
 import type { ResultadoDiscente } from '@/lib/storytelling-discentes';
 import { selecionarAvaliacoesProfessor } from '@/lib/avaliacao-professor';
+import { filtrarResultados } from '@/lib/resultados-discentes-exportacao';
+import { useToast } from '@/hooks/use-toast';
 
 interface LinhaDocente extends LinhaResultado {
   professor: string;
@@ -46,6 +48,8 @@ const Capitulo = ({ n, titulo, texto }: { n: number; titulo: string; texto: stri
 const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   const isDisc = perfil === 'discentes';
   const isMisto = perfil === 'discentes-docentes';
+  const { toast } = useToast();
+  const [exportandoPdf, setExportandoPdf] = useState(false);
   const [rows, setRows] = useState<LinhaDocente[]>([]);
   const [loading, setLoading] = useState(true);
   const [nivel, setNivel] = useState(TODOS);
@@ -86,15 +90,26 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
 
   const semestresAtivos = semestresSel.length ? semestresSel : opcoes.semestres;
 
-  const filtrado = useMemo(() => rows.filter((r) =>
-    (nivel === TODOS || r.nivel === nivel) &&
-    (semestresSel.length === 0 || semestresSel.includes(r.semestre)) &&
-    (curso === TODOS || r.curso === curso) &&
-    (dimensao === TODOS || r.dimensao === dimensao) &&
-    (area === TODOS || r.area === area) &&
-    (professor === TODOS || r.professor === professor) &&
-    (disciplina === TODOS || r.disciplina === disciplina),
-  ), [rows, nivel, semestresSel, curso, dimensao, area, professor, disciplina]);
+  const filtrado = useMemo(() => filtrarResultados(rows, {
+    semestres: semestresSel,
+    campos: Object.fromEntries(Object.entries({ nivel, curso, dimensao, area, professor, disciplina }).map(([k, v]) => [k, v === TODOS ? '' : v])),
+  }), [rows, nivel, semestresSel, curso, dimensao, area, professor, disciplina]);
+
+  const exportarPdf = async () => {
+    setExportandoPdf(true);
+    try {
+      const { baixarPdfResultadosDiscentes } = await import('@/lib/resultados-discentes-pdf');
+      baixarPdfResultadosDiscentes(filtrado, [
+        `Semestres: ${semestresAtivos.join(', ')}`,
+        `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
+        `Curso: ${curso === TODOS ? 'Todos' : curso}`,
+        `Dimensão: ${dimensao === TODOS ? 'Todas' : dimensao}`,
+        `Área: ${area === TODOS ? 'Todas' : area}`,
+      ]);
+    } catch {
+      toast({ title: 'Não foi possível gerar o PDF', description: 'Tente novamente.', variant: 'destructive' });
+    } finally { setExportandoPdf(false); }
+  };
 
   const comparativo = semestresAtivos.length > 1;
 
@@ -228,6 +243,9 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
           options={[{ value: TODOS, label: 'Todas as disciplinas' }, ...opcoes.disciplinas.map((s) => ({ value: s, label: s }))]} />
         </>}
         <Button variant="ghost" size="sm" onClick={() => { setNivel(TODOS); setSemestresSel([]); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }}>Limpar filtros</Button>
+        {isDisc && <Button variant="outline" onClick={exportarPdf} disabled={exportandoPdf || !filtrado.length}>
+          {exportandoPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Exportar PDF
+        </Button>}
       </div>
 
       {complementos && <Capitulo n={1} titulo="Panorama" texto="Onde estamos: média, conceito e evolução por semestre." />}
