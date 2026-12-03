@@ -23,3 +23,14 @@ describe('horários das reuniões', () => {
     expect(horarioParaSalvar(horarioParaFormulario(original))).toBe(original);
   });
 });
+import { dentroDoPeriodo } from './reunioes-horario';
+describe('filtro por período', () => {
+  const r = new Date(2026, 11, 2, 23, 45).toISOString();
+  it('inclui as datas inicial e final', () => {
+    expect(dentroDoPeriodo(r, '2026-12-02', '2026-12-02')).toBe(true);
+  });
+  it('exclui fora do período', () => {
+    expect(dentroDoPeriodo(r, '2026-12-03', '')).toBe(false);
+    expect(dentroDoPeriodo(r, '', '2026-12-01')).toBe(false);
+  });
+});

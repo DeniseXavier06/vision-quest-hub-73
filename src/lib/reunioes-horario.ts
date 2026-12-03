@@ -10,3 +10,9 @@ export function horarioParaFormulario(dataHora: string): string {
 export function horarioParaSalvar(horarioLocal: string): string {
   return new Date(horarioLocal).toISOString();
 }
+/** Inclusive local-date range filter; empty bounds are open. */
+export function dentroDoPeriodo(dataHora: string, inicio: string, fim: string): boolean {
+  const dia = horarioParaFormulario(dataHora).slice(0, 10);
+  if (!dia) return false;
+  return (!inicio || dia >= inicio) && (!fim || dia <= fim);
+}

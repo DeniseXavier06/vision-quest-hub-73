@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { toPng } from 'html-to-image';
 import { supabase } from '@/integrations/supabase/client';
 import { statusLabels } from '@/lib/mockData';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,9 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Users, MapPin, Clock, Search, Plus, Pencil, Trash2, Eye, List, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Users, MapPin, Clock, Search, Plus, Pencil, Trash2, Eye, List, CalendarDays, ChevronLeft, ChevronRight, ImageDown, FileDown } from 'lucide-react';
 import { toast } from 'sonner';
-import { horarioParaFormulario, horarioParaSalvar } from '@/lib/reunioes-horario';
+import { horarioParaFormulario, horarioParaSalvar, dentroDoPeriodo } from '@/lib/reunioes-horario';
 
 interface Reuniao {
   id: string;
@@ -51,6 +52,9 @@ const MONTHS_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', '
 const ReunioesSection = () => {
   const [reunioes, setReunioes] = useState<Reuniao[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [dataInicio, setDataInicio] = useState('');
+  const [dataFim, setDataFim] = useState('');
+  const agendaRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -80,6 +84,7 @@ const ReunioesSection = () => {
   useEffect(() => { fetchReunioes(); }, []);
 
   const filtered = reunioes.filter((r) => {
+    if (!dentroDoPeriodo(r.data_hora, dataInicio, dataFim)) return false;
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
     return r.titulo.toLowerCase().includes(term) || r.local.toLowerCase().includes(term) || r.tipo.toLowerCase().includes(term);
@@ -162,6 +167,21 @@ const ReunioesSection = () => {
     fetchReunioes();
   };
 
+  const agenda = [...filtered].sort((a, b) => a.data_hora.localeCompare(b.data_hora));
+  const fmt = (d: string) => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const periodoTxt = `${dataInicio ? dataInicio.split('-').reverse().join('/') : 'início'} a ${dataFim ? dataFim.split('-').reverse().join('/') : 'fim'}`;
+  const gerarImagem = async () => {
+    if (!agendaRef.current || agenda.length === 0) { toast.error('Nenhuma reunião no período'); return; }
+    const url = await toPng(agendaRef.current, { backgroundColor: '#ffffff', pixelRatio: 2 });
+    const a = document.createElement('a'); a.href = url; a.download = 'agenda-reunioes.png'; a.click();
+  };
+  const gerarCsv = () => {
+    const linhas = agenda.flatMap(r => (r.email_participantes || '').split(/[,;\s]+/).filter(Boolean).map(e => `${e};${fmt(r.data_hora)}`));
+    if (linhas.length === 0) { toast.error('Nenhum e-mail no período'); return; }
+    const blob = new Blob(['\ufeffEmail;Data\n' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'agenda-reunioes.csv'; a.click();
+  };
+
   const today = new Date();
   const todayKey = today.toLocaleDateString('pt-BR');
 
@@ -185,6 +205,10 @@ const ReunioesSection = () => {
             <CalendarDays className="w-4 h-4 mr-1" /> Calendário
           </Button>
         </div>
+        <div className="flex items-center gap-1"><Label htmlFor="ini" className="text-xs">De</Label><Input id="ini" type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className="w-[150px]" /></div>
+        <div className="flex items-center gap-1"><Label htmlFor="fim" className="text-xs">Até</Label><Input id="fim" type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} className="w-[150px]" /></div>
+        <Button variant="outline" size="sm" onClick={gerarImagem}><ImageDown className="w-4 h-4 mr-1" /> Gerar imagem da agenda</Button>
+        <Button variant="outline" size="sm" onClick={gerarCsv}><FileDown className="w-4 h-4 mr-1" /> CSV</Button>
         <Button onClick={openNew} size="sm"><Plus className="w-4 h-4 mr-1" /> Nova Reunião</Button>
       </div>
 
@@ -286,6 +310,17 @@ const ReunioesSection = () => {
           </CardContent>
         </Card>
       )}
+
+      <div style={{ position: 'fixed', left: -10000, top: 0 }} aria-hidden>
+        <div ref={agendaRef} className="bg-white text-black p-6" style={{ width: 1000 }}>
+          <h3 className="text-xl font-bold mb-1">Agenda de Reuniões — CPA</h3>
+          <p className="text-sm mb-4">Período: {periodoTxt}</p>
+          <table className="w-full text-sm border-collapse">
+            <thead><tr className="bg-gray-100">{['Departamento', 'Data e hora', 'Local', 'E-mail', 'Tipo'].map(h => <th key={h} className="border p-2 text-left">{h}</th>)}</tr></thead>
+            <tbody>{agenda.map(r => (<tr key={r.id}><td className="border p-2">{r.departamento || '—'}</td><td className="border p-2 whitespace-nowrap">{fmt(r.data_hora)}</td><td className="border p-2">{r.local}</td><td className="border p-2 break-all">{r.email_participantes || '—'}</td><td className="border p-2">{r.tipo}</td></tr>))}</tbody>
+          </table>
+        </div>
+      </div>
 
       {/* Dialog Inserir/Editar */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
