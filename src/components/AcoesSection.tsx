@@ -28,6 +28,7 @@ import { SortableTableHead } from '@/components/ui/sortable-table-head';
 import { useColumnOrder, type ColumnDef } from '@/hooks/use-column-order';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
+import { alternarTodos, dividir, todosSelecionados } from '@/lib/acoes-selecao';
 
 interface AcaoLocal {
   id: string;
@@ -227,6 +228,8 @@ const AcoesSection = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [groupConfirmOpen, setGroupConfirmOpen] = useState(false);
   const [grouping, setGrouping] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const [usuariosOptions, setUsuariosOptions] = useState<{ value: string; label: string }[]>([]);
   const [setoresOptions, setSetoresOptions] = useState<{ value: string; label: string }[]>([]);
@@ -425,6 +428,29 @@ const AcoesSection = () => {
       }
     }
     return set.join(', ');
+  };
+
+  // Ações de fato selecionadas (descarta ids que deixaram de existir)
+  const selectedAcoes = acoes.filter((a) => selectedIds.has(a.id));
+
+  const handleDeleteSelected = async () => {
+    const ids = selectedAcoes.map((a) => a.id);
+    if (ids.length === 0) return;
+    setDeleting(true);
+    try {
+      let excluidas = 0;
+      for (const lote of dividir(ids)) {
+        const { count, error } = await supabase.from('acoes').delete({ count: 'exact' }).in('id', lote);
+        if (error) { toast.error('Erro ao excluir as ações selecionadas'); return; }
+        excluidas += count ?? lote.length;
+      }
+      toast.success(`${excluidas} ${excluidas === 1 ? 'ação excluída' : 'ações excluídas'}.`);
+      setSelectedIds(new Set());
+      setBulkDeleteOpen(false);
+      fetchAcoes();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   // Lista de duplicados realmente selecionados (apenas os que ainda são duplicados)
@@ -685,6 +711,26 @@ const AcoesSection = () => {
             <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{selectedDuplicates.length}</Badge>
           )}
         </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          className="gap-2"
+          disabled={selectedAcoes.length === 0}
+          onClick={() => setBulkDeleteOpen(true)}
+          title="Exclui todas as ações selecionadas"
+        >
+          <Trash2 className="w-4 h-4" />
+          Excluir selecionadas
+          {selectedAcoes.length > 0 && (
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{selectedAcoes.length}</Badge>
+          )}
+        </Button>
+        {selectedAcoes.length > 0 && (
+          <Button type="button" variant="ghost" className="gap-2" onClick={() => setSelectedIds(new Set())}>
+            <X className="w-4 h-4" />
+            Limpar seleção
+          </Button>
+        )}
       </div>
 
       <Card>
@@ -701,20 +747,13 @@ const AcoesSection = () => {
                 <TableRow>
                   <TableHead className="w-[40px] px-2">
                     <Checkbox
-                      checked={(() => {
-                        const dups = sortedFiltered.filter(isDuplicate);
-                        return dups.length > 0 && dups.every((a) => selectedIds.has(a.id));
-                      })()}
-                      onCheckedChange={(checked) => {
-                        const dups = sortedFiltered.filter(isDuplicate);
-                        setSelectedIds((prev) => {
-                          const next = new Set(prev);
-                          if (checked) dups.forEach((a) => next.add(a.id));
-                          else dups.forEach((a) => next.delete(a.id));
-                          return next;
-                        });
-                      }}
-                      aria-label="Selecionar todas repetidas visíveis"
+                      checked={todosSelecionados(sortedFiltered.map((a) => a.id), selectedIds)}
+                      onCheckedChange={(checked) =>
+                        setSelectedIds((prev) =>
+                          alternarTodos(sortedFiltered.map((a) => a.id), prev, !!checked),
+                        )
+                      }
+                      aria-label="Selecionar todas as ações visíveis"
                     />
                   </TableHead>
                   {orderedCols.map((col, idx) => (
@@ -733,9 +772,8 @@ const AcoesSection = () => {
                     <TableCell className="py-2 px-2 align-middle">
                       <Checkbox
                         checked={selectedIds.has(acao.id)}
-                        disabled={!isDuplicate(acao)}
                         onCheckedChange={() => toggleSelect(acao.id)}
-                        aria-label="Selecionar ação repetida"
+                        aria-label="Selecionar ação"
                       />
                     </TableCell>
                     {orderedCols.map((col) => renderAcaoCell(col.key, acao))}
@@ -853,6 +891,23 @@ const AcoesSection = () => {
             <AlertDialogCancel disabled={grouping}>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleGroupSelected} disabled={grouping}>
               {grouping ? 'Agrupando...' : 'Agrupar e excluir repetidas'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={bulkDeleteOpen} onOpenChange={(open) => !open && !deleting && setBulkDeleteOpen(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-heading">Excluir ações selecionadas</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir {selectedAcoes.length} {selectedAcoes.length === 1 ? 'ação selecionada' : 'ações selecionadas'}? Esta operação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteSelected} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {deleting ? 'Excluindo...' : 'Excluir selecionadas'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
