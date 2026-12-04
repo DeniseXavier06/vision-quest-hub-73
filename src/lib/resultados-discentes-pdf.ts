@@ -43,23 +43,16 @@ export function criarPdfResultadosDiscentes(rows: ResultadoDiscente[], filtros: 
 
   const rotulos = { curso: 'Curso', dimensao: 'Dimensão', area: 'Área' };
   for (const grupo of dados.grupos) {
-    doc.addPage(); y = 20;
     tabela(`2. Médias por ${rotulos[grupo.campo]}`, [rotulos[grupo.campo], ...cabecalho], grupo.dados.map(r => [r.nome, ...valores(r)]));
   }
-  doc.addPage(); y = 20;
   tabela('3. Questões - média e conceito', ['Questão', 'Dimensão', 'Área', ...dados.semestres.map(s => s.semestre), 'Média', 'Conceito'],
     dados.questoes.map(q => [q.questao, q.dimensao, q.area, ...q.porSemestre.map(m => m === null ? '-' : fmt(m)), fmt(q.media), q.conceito]));
-  doc.addPage(); y = 20;
   tabela('4. Prioridades para os planos de ação', ['Nível', 'Curso', 'Dimensão', 'Área', 'Média', 'Conceito', 'Questões (média)'],
-    dados.prioridades.length ? dados.prioridades.map(p => [p.nivel, p.curso, p.dimensao, p.area, fmt(p.media), p.conceito, p.evidencias.map(e => `${e.questao} (${fmt(e.media)})`).join('\n')]) : [['Sem áreas prioritárias no recorte selecionado.', '', '', '', '', '', '']]);
+    dados.prioridades.length ? dados.prioridades.flatMap(p => p.evidencias.map(e => [p.nivel, p.curso, p.dimensao, p.area, fmt(p.media), p.conceito, `${e.questao} (${fmt(e.media)})`])) : [['Sem áreas prioritárias no recorte selecionado.', '', '', '', '', '', '']]);
   const paginas = doc.getNumberOfPages();
   for (let i = 1; i <= paginas; i++) {
     doc.setPage(i); doc.setFontSize(8);
     doc.text(`CPA UniRios | Discentes | Página ${i} de ${paginas}`, largura - margem, altura - 7, { align: 'right' });
   }
   return doc;
-}
-
-export function baixarPdfResultadosDiscentes(rows: ResultadoDiscente[], filtros: string[]) {
-  criarPdfResultadosDiscentes(rows, filtros).save(`resultados-discentes-${new Date().toISOString().slice(0, 10)}.pdf`);
 }

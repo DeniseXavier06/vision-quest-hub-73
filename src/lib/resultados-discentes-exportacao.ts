@@ -19,7 +19,7 @@ export function dadosPdfDiscentes(rows: ResultadoDiscente[]) {
   };
   const questoes = new Map<string, ResultadoDiscente[]>();
   rows.forEach(r => {
-    const chave = JSON.stringify([r.dimensao, r.area, r.textoQuestao]);
+    const chave = r.textoQuestao;
     const grupo = questoes.get(chave) || [];
     grupo.push(r);
     questoes.set(chave, grupo);

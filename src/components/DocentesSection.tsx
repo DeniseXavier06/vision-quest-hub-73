@@ -50,6 +50,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   const isMisto = perfil === 'discentes-docentes';
   const { toast } = useToast();
   const [exportandoPdf, setExportandoPdf] = useState(false);
+  const [pdfPronto, setPdfPronto] = useState<{ blob: Blob; rows: LinhaDocente[] } | null>(null);
   const [rows, setRows] = useState<LinhaDocente[]>([]);
   const [loading, setLoading] = useState(true);
   const [nivel, setNivel] = useState(TODOS);
@@ -96,16 +97,27 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   }), [rows, nivel, semestresSel, curso, dimensao, area, professor, disciplina]);
 
   const exportarPdf = async () => {
+    if (pdfPronto?.rows === filtrado) {
+      const url = URL.createObjectURL(pdfPronto.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `resultados-discentes-${new Date().toISOString().slice(0, 10)}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      return;
+    }
     setExportandoPdf(true);
     try {
-      const { baixarPdfResultadosDiscentes } = await import('@/lib/resultados-discentes-pdf');
-      baixarPdfResultadosDiscentes(filtrado, [
+      const { criarPdfResultadosDiscentes } = await import('@/lib/resultados-discentes-pdf');
+      const doc = criarPdfResultadosDiscentes(filtrado, [
         `Semestres: ${semestresAtivos.join(', ')}`,
         `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
         `Curso: ${curso === TODOS ? 'Todos' : curso}`,
         `Dimensão: ${dimensao === TODOS ? 'Todas' : dimensao}`,
         `Área: ${area === TODOS ? 'Todas' : area}`,
       ]);
+      setPdfPronto({ blob: doc.output('blob'), rows: filtrado });
+      toast({ title: 'PDF pronto', description: 'Clique em Baixar PDF para salvar o relatório.' });
     } catch {
       toast({ title: 'Não foi possível gerar o PDF', description: 'Tente novamente.', variant: 'destructive' });
     } finally { setExportandoPdf(false); }
@@ -244,7 +256,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         </>}
         <Button variant="ghost" size="sm" onClick={() => { setNivel(TODOS); setSemestresSel([]); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }}>Limpar filtros</Button>
         {isDisc && <Button variant="outline" onClick={exportarPdf} disabled={exportandoPdf || !filtrado.length}>
-          {exportandoPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}Exportar PDF
+          {exportandoPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}{pdfPronto?.rows === filtrado ? 'Baixar PDF' : 'Exportar PDF'}
         </Button>}
       </div>
 

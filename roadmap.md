@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Exportar PDF de Resultados Discentes com o recorte dos filtros; download conferido com dados reais de Direito/Biblioteca/2026.2 e paginação revisada para reduzir espaços vazios.
 - [x] Recuperar professores e disciplinas da planilha disponível de 2025.2, corrigir a importação e verificar filtros/gráficos.
 - [ ] Recuperar nomes dos alunos avaliando professores em 2024.2 e 2026.2 (aguardando as planilhas originais desses semestres).
 - [x] Acrescentar e verificar matriz de dimensões/áreas de Colaborador e Coordenador com exportação em imagem.
