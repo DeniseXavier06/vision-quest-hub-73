@@ -5,9 +5,12 @@ export type SugestaoExportavel = LinhaSugestao & { id: string; semestre: string 
 
 export interface FiltrosSugestoes {
   semestre?: string | null;
+  nivel?: string | null;
   curso?: string | null;
   dimensao?: string | null;
   area?: string | null;
+  professor?: string | null;
+  disciplina?: string | null;
   sentimento?: Sentimento | null;
 }
 
@@ -15,18 +18,24 @@ export interface FiltrosSugestoes {
 export function filtrarSugestoes(rows: SugestaoExportavel[], filtros: FiltrosSugestoes) {
   return rows.filter(r =>
     (!filtros.semestre || r.semestre === filtros.semestre) &&
+    (!filtros.nivel || r.nivel === filtros.nivel) &&
     (!filtros.curso || r.nome_curso === filtros.curso) &&
     (!filtros.dimensao || r.dimensao === filtros.dimensao) &&
     (!filtros.area || r.area === filtros.area) &&
+    (!filtros.professor || r.professor_avaliado === filtros.professor) &&
+    (!filtros.disciplina || r.disciplina_avaliada === filtros.disciplina) &&
     (!filtros.sentimento || classificarSentimento(r.sugestao) === filtros.sentimento));
 }
 
 export function filtrosSugestoesDescritos(filtros: FiltrosSugestoes, semestresCompartilhados: string[] = []) {
   return [
     `Semestre: ${filtros.semestre ?? (semestresCompartilhados.length ? semestresCompartilhados.join(', ') : 'Todos')}`,
+    `Nível: ${filtros.nivel ?? 'Todos'}`,
     `Curso: ${filtros.curso ?? 'Todos'}`,
     `Dimensão: ${filtros.dimensao ?? 'Todas'}`,
     `Área: ${filtros.area ?? 'Todas'}`,
+    `Professor: ${filtros.professor ?? 'Todos'}`,
+    `Disciplina: ${filtros.disciplina ?? 'Todas'}`,
     `Sentimento: ${filtros.sentimento ?? 'Todos'}`,
   ];
 }

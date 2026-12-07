@@ -26,9 +26,12 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState(false);
   const [semestre, setSemestre] = useState(TODOS);
+  const [nivel, setNivel] = useState(TODOS);
   const [curso, setCurso] = useState(TODOS);
   const [dimensao, setDimensao] = useState(TODOS);
   const [area, setArea] = useState(TODOS);
+  const [professor, setProfessor] = useState(TODOS);
+  const [disciplina, setDisciplina] = useState(TODOS);
   const [limite, setLimite] = useState(30);
   const [sent, setSent] = useState<Sentimento | null>(null);
   const chaveSemestres = (semestres ?? []).join('|');
@@ -61,21 +64,27 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   }, [perfil]);
 
   useEffect(() => {
-    setSemestre(TODOS); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setSent(null); setLimite(30);
+    setSemestre(TODOS); setNivel(TODOS); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); setSent(null); setLimite(30);
   }, [chaveSemestres]);
 
   const rowsEscopo = useMemo(() => semestres?.length ? rows.filter(r => semestres.includes(r.semestre)) : rows, [rows, semestres]);
   const rowsSemestre = semestre === TODOS ? rowsEscopo : rowsEscopo.filter(r => r.semestre === semestre);
-  const opts = (vals: string[]) => [{ value: TODOS, label: 'Todos' }, ...[...new Set(vals.filter(Boolean))].sort().map(v => ({ value: v, label: v }))];
-  const porCurso = rowsSemestre.filter(r => curso === TODOS || r.nome_curso === curso);
+  const opts = (vals: string[], todos = 'Todos') => [{ value: TODOS, label: todos }, ...[...new Set(vals.filter(Boolean))].sort().map(v => ({ value: v, label: v }))];
+  const porNivel = rowsSemestre.filter(r => nivel === TODOS || r.nivel === nivel);
+  const porCurso = porNivel.filter(r => curso === TODOS || r.nome_curso === curso);
   const porDim = porCurso.filter(r => dimensao === TODOS || r.dimensao === dimensao);
+  const porArea = porDim.filter(r => area === TODOS || r.area === area);
+  const porProfessor = porArea.filter(r => professor === TODOS || r.professor_avaliado === professor);
   const filtrosAtuais = {
     semestre: semestre === TODOS ? null : semestre,
+    nivel: nivel === TODOS ? null : nivel,
     curso: curso === TODOS ? null : curso,
     dimensao: dimensao === TODOS ? null : dimensao,
     area: area === TODOS ? null : area,
+    professor: professor === TODOS ? null : professor,
+    disciplina: disciplina === TODOS ? null : disciplina,
   };
-  const recorte = useMemo(() => filtrarSugestoes(rowsEscopo, filtrosAtuais), [rowsEscopo, semestre, curso, dimensao, area]);
+  const recorte = useMemo(() => filtrarSugestoes(rowsEscopo, filtrosAtuais), [rowsEscopo, semestre, nivel, curso, dimensao, area, professor, disciplina]);
   const resumo = useMemo(() => resumoSentimentos(recorte.map(r => r.sugestao)), [recorte]);
   const visiveis = useMemo(() => filtrarSugestoes(recorte, { sentimento: sent }), [recorte, sent]);
   const rotuloSemestres = semestre !== TODOS ? semestre : semestres?.length ? semestres.join(' · ') : 'todos os semestres';
@@ -83,10 +92,15 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   return <section className="space-y-4 border-t pt-6">
     <h3 className="text-xl font-bold">Sugestões dos {perfil === 'professor' ? 'docentes' : perfil === 'colaborador' ? 'colaboradores' : 'discentes'} – {rotuloSemestres}</h3>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <SearchableSelect value={semestre} onValueChange={v => { setSemestre(v); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); }} options={opts(rowsEscopo.map(r => r.semestre))} placeholder="Semestre" />
-      <SearchableSelect value={curso} onValueChange={v => { setCurso(v); setDimensao(TODOS); setArea(TODOS); }} options={opts(rowsSemestre.map(r => r.nome_curso))} placeholder="Curso" />
-      <SearchableSelect value={dimensao} onValueChange={v => { setDimensao(v); setArea(TODOS); }} options={opts(porCurso.map(r => r.dimensao))} placeholder="Dimensão" />
-      <SearchableSelect value={area} onValueChange={setArea} options={opts(porDim.map(r => r.area))} placeholder="Área" />
+      <SearchableSelect value={semestre} onValueChange={v => { setSemestre(v); setNivel(TODOS); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(rowsEscopo.map(r => r.semestre), 'Todos os semestres')} placeholder="Semestre" />
+      {perfil === 'professor' && <SearchableSelect value={nivel} onValueChange={v => { setNivel(v); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(rowsSemestre.map(r => r.nivel), 'Todos os níveis')} placeholder="Nível" />}
+      <SearchableSelect value={curso} onValueChange={v => { setCurso(v); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porNivel.map(r => r.nome_curso), 'Todos os cursos')} placeholder="Curso" />
+      <SearchableSelect value={dimensao} onValueChange={v => { setDimensao(v); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porCurso.map(r => r.dimensao), 'Todas as dimensões')} placeholder="Dimensão" />
+      <SearchableSelect value={area} onValueChange={v => { setArea(v); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porDim.map(r => r.area), 'Todas as áreas')} placeholder="Área" />
+      {perfil === 'professor' && <>
+        <SearchableSelect value={professor} onValueChange={v => { setProfessor(v); setDisciplina(TODOS); }} options={opts(porArea.map(r => r.professor_avaliado), 'Todos os professores')} placeholder="Professor" />
+        <SearchableSelect value={disciplina} onValueChange={setDisciplina} options={opts(porProfessor.map(r => r.disciplina_avaliada), 'Todas as disciplinas')} placeholder="Disciplina" />
+      </>}
     </div>
     {loading ? <p className="text-sm text-muted-foreground">Carregando sugestões…</p>
       : erro ? <p className="text-sm text-destructive">Não foi possível carregar as sugestões. Atualize a página para tentar novamente.</p>
@@ -104,7 +118,7 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
         </div>
         <ul className="space-y-3">{visiveis.slice(0, limite).map(s => <li key={s.id} className="rounded-md border border-l-4 border-l-primary p-4">
           <div className="flex items-start justify-between gap-3"><p className="leading-6">“{s.sugestao}”</p>{(() => { const k = classificarSentimento(s.sugestao); return <Badge variant="outline" className={COR[k]}>{ROT[k]}</Badge>; })()}</div>
-          <p className="mt-2 text-xs text-muted-foreground">{[s.semestre, s.nome_curso, s.nivel, s.dimensao, s.area].filter(Boolean).join(' · ')}{s.texto_questao && ` — ${s.texto_questao}`}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{[s.semestre, s.nome_curso, s.nivel, s.dimensao, s.area, s.professor_avaliado, s.disciplina_avaliada].filter(Boolean).join(' · ')}{s.texto_questao && ` — ${s.texto_questao}`}</p>
         </li>)}</ul>
         {visiveis.length > limite && <Button variant="outline" onClick={() => setLimite(l => l + 30)}>Mostrar mais</Button>}
       </>}
