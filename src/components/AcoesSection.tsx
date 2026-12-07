@@ -30,6 +30,7 @@ import { SortableTableHead } from '@/components/ui/sortable-table-head';
 import { useColumnOrder, type ColumnDef } from '@/hooks/use-column-order';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
+import { acoesDaPlanilha, chaveAcao, ehPlanilhaQuestoes } from '@/lib/questoes-acoes';
 import { alternarTodos, dividir, todosSelecionados } from '@/lib/acoes-selecao';
 
 interface AcaoLocal {
@@ -520,6 +521,20 @@ const AcoesSection = () => {
         const wb = XLSX.read(buffer, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws);
+
+        // Planilha de questões exportada em Resultados: já traz todos os campos da ação.
+        if (ehPlanilhaQuestoes(json)) {
+          const { data: atuais } = await supabase.from('acoes').select('nome,setores,dimensao,area');
+          const { novas, repetidas } = acoesDaPlanilha(json, (atuais || []).map(chaveAcao));
+          let falhou = false;
+          for (let i = 0; i < novas.length; i += 500) {
+            const { error } = await supabase.from('acoes').insert(novas.slice(i, i + 500));
+            if (error) { console.error(error); falhou = true; toast.error('Erro ao inserir lote'); }
+          }
+          if (!falhou) totalImported += novas.length;
+          if (repetidas) toast.info(`${repetidas} questões já estavam em Ações e não foram repetidas.`);
+          continue;
+        }
 
         const rows: any[] = [];
         for (const row of json) {

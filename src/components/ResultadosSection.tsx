@@ -31,6 +31,7 @@ import SugestoesImportacao from '@/components/SugestoesImportacao';
 import { useAuth } from '@/hooks/use-auth';
 import { podeGerenciar } from '@/lib/acessos';
 import { ehPlanilhaSugestoes, lerArquivoSugestoes } from '@/lib/importar-sugestoes';
+import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { MatrizResultados } from '@/components/MatrizResultados';
 import { camposAvaliados } from '@/lib/campos-avaliados';
 
@@ -1123,6 +1124,7 @@ const ResultadosSection = () => {
               <Badge variant="secondary" className="ml-2">{colabData.length.toLocaleString('pt-BR')} registros</Badge>
             </h3>
             <p className="text-sm text-muted-foreground mt-1">Visão específica dos resultados do perfil Colaboradores</p>
+            <div className="mt-3"><ExportarQuestoesAcoes rows={colabData} publico="Colaborador" /></div>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>

@@ -15,6 +15,7 @@ import {
 import type { ResultadoDiscente } from '@/lib/storytelling-discentes';
 import { selecionarAvaliacoesProfessor } from '@/lib/avaliacao-professor';
 import { expandirResultados, type ResultadosCompactos } from '@/lib/resultados-compactos';
+import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { filtrarResultados } from '@/lib/resultados-discentes-exportacao';
 import { useToast } from '@/hooks/use-toast';
 
@@ -304,7 +305,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
 
       {complementos && <Capitulo n={3} titulo="O que cada questão mostra" texto="Evidências por questão para entender as causas das médias." />}
       <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-base">Questões — média e conceito</CardTitle></CardHeader>
+        <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0"><CardTitle className="text-base">Questões — média e conceito</CardTitle>{!isMisto && <ExportarQuestoesAcoes rows={filtrado} publico={isDisc ? 'Discentes' : 'Docentes'} />}</CardHeader>
         <CardContent>
           <Table>
             <TableHeader><TableRow>
