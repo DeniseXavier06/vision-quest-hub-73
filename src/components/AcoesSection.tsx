@@ -31,6 +31,8 @@ import { useColumnOrder, type ColumnDef } from '@/hooks/use-column-order';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 import { acoesDaPlanilha, chaveAcao, ehPlanilhaQuestoes } from '@/lib/questoes-acoes';
+import { opcoesComExistentes, valorDaOpcao } from '@/lib/acoes-opcoes';
+import { EIXOS } from '@/lib/storytelling-discentes';
 import { alternarTodos, dividir, todosSelecionados } from '@/lib/acoes-selecao';
 
 interface AcaoLocal {
@@ -58,6 +60,7 @@ type StatusAcao = 'nao_iniciada' | 'em_andamento' | 'concluida';
 const emptyForm: { nome: string; eixo: string; dimensao: string; area: string; setores: string; meta: string; responsavel: string; status: StatusAcao; percentualProgresso: number; prazo: string } = { nome: '', eixo: '', dimensao: '', area: '', setores: '', meta: '', responsavel: '', status: 'nao_iniciada', percentualProgresso: 0, prazo: '' };
 
 const eixosOptions = [
+  ...EIXOS.map(([e]) => e),
   'Planejamento e Avaliação', 'Políticas Acadêmicas', 'Políticas de Gestão',
   'Infraestrutura', 'Infraestrutura Física', 'Valorização Profissional', 'Imagem Institucional',
   'Ambiente Virtual Aprendizagem', 'Avaliando a Infraestrutura', 'Avaliando a Valorização Profissional',
@@ -65,24 +68,22 @@ const eixosOptions = [
   'Desenvolvimento Institucional',
 ];
 
-const eixosSelectOptions = eixosOptions.map((e) => ({ value: e, label: e }));
 
 const areasOptions = [
   'Ambiente Virtual de Aprendizagem',
   'Biblioteca',
   'Laboratórios',
   'Sala de Aula',
-  'Atendimentos aos Alunos',
+  'Atendimento aos Alunos',
   'Imagem da Instituição',
   'Atendimento do Coordenador aos Alunos',
-  'Avaliação de Aprendizagem',
+  'Avaliação da Aprendizagem',
   'Imagem do curso',
   'Organização didático-pedagógica',
   'Estratégias de Ensino',
   'O envolvimento do Aluno',
   'Polo',
 ];
-const areasSelectOptions = areasOptions.map((a) => ({ value: a, label: a }));
 
 const statusSelectOptions = [
   { value: 'nao_iniciada', label: 'Não iniciada' },
@@ -266,6 +267,8 @@ const AcoesSection = () => {
   useEffect(() => { fetchAcoes(); }, [fetchAcoes]);
 
   const eixos = [...new Set(acoes.map((a) => a.eixo).filter(Boolean))].sort();
+  // Os valores já gravados entram nas listas do formulário, para aparecerem preenchidos ao editar
+  const eixosSelectOptions = opcoesComExistentes(eixos, eixosOptions);
   const filterEixoOptions = [{ value: 'all', label: 'Todos os eixos' }, ...eixos.map((e) => ({ value: e, label: e }))];
   const dimensoesDisponiveis = [...new Set(acoes.map((a) => (a.dimensao || '').trim()).filter(Boolean))].sort();
   const filterDimensaoOptions = [{ value: 'all', label: 'Todas as dimensões' }, ...dimensoesDisponiveis.map((d) => ({ value: d, label: d }))];
@@ -276,6 +279,7 @@ const AcoesSection = () => {
   const filterAcaoOptions = [{ value: 'all', label: 'Todas as ações' }, ...nomesAcoes.map((n) => ({ value: n, label: n.length > 60 ? n.substring(0, 57) + '...' : n }))];
   const setoresDisponiveis = [...new Set(acoes.flatMap((a) => a.setores.split(',').map((s) => s.trim())).filter(Boolean))].sort();
   const areasDisponiveis = [...new Set(acoes.map((a) => (a.area || '').trim()).filter(Boolean))].sort();
+  const areasSelectOptions = opcoesComExistentes(areasDisponiveis, areasOptions);
 
   // Detecta ações repetidas pela combinação de Ação + Meta + Dimensão (ignora caixa e espaços extras)
   const normalizeText = (s: string) => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -379,11 +383,11 @@ const AcoesSection = () => {
 
   const openCreate = () => { setFormData(emptyForm); setEditingId(null); setDialogMode('create'); setDialogOpen(true); };
   const openEdit = (a: AcaoLocal) => {
-    setFormData({ nome: a.nome, eixo: a.eixo, dimensao: a.dimensao, area: a.area, setores: a.setores, meta: a.meta, responsavel: a.responsavel, status: a.status, percentualProgresso: a.percentualProgresso, prazo: a.prazo });
+    setFormData({ nome: a.nome, eixo: valorDaOpcao(a.eixo, eixosSelectOptions), dimensao: a.dimensao, area: valorDaOpcao(a.area, areasSelectOptions), setores: a.setores, meta: a.meta, responsavel: a.responsavel, status: a.status, percentualProgresso: a.percentualProgresso, prazo: a.prazo });
     setEditingId(a.id); setDialogMode('edit'); setDialogOpen(true);
   };
   const openView = (a: AcaoLocal) => {
-    setFormData({ nome: a.nome, eixo: a.eixo, dimensao: a.dimensao, area: a.area, setores: a.setores, meta: a.meta, responsavel: a.responsavel, status: a.status, percentualProgresso: a.percentualProgresso, prazo: a.prazo });
+    setFormData({ nome: a.nome, eixo: valorDaOpcao(a.eixo, eixosSelectOptions), dimensao: a.dimensao, area: valorDaOpcao(a.area, areasSelectOptions), setores: a.setores, meta: a.meta, responsavel: a.responsavel, status: a.status, percentualProgresso: a.percentualProgresso, prazo: a.prazo });
     setEditingId(a.id); setDialogMode('view'); setDialogOpen(true);
   };
 
