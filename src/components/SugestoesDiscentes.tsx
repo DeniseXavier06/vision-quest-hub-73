@@ -19,9 +19,11 @@ interface Props {
   perfil?: 'aluno' | 'professor' | 'colaborador';
   /** Semestres compartilhados com os filtros da tela; vazio ou omitido mostra todos. */
   semestres?: string[];
+  /** Cursos dos filtros iniciais; para sugestões institucionais, qualquer curso mantém o mesmo conjunto. */
+  cursosDisponiveis?: string[];
 }
 
-export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
+export function SugestoesDiscentes({ perfil = 'aluno', semestres, cursosDisponiveis }: Props) {
   const [rows, setRows] = useState<Sug[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState(false);
@@ -71,9 +73,10 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   const rowsSemestre = semestre === TODOS ? rowsEscopo : rowsEscopo.filter(r => r.semestre === semestre);
   const opts = (vals: string[], todos = 'Todos') => [{ value: TODOS, label: todos }, ...[...new Set(vals.filter(Boolean))].sort().map(v => ({ value: v, label: v }))];
   const porNivel = rowsSemestre.filter(r => nivel === TODOS || r.nivel === nivel);
-  const porCurso = porNivel.filter(r => curso === TODOS || (r.nome_curso || CURSO_NAO_INFORMADO) === curso);
-  const opcoesCurso = opts(porNivel.map(r => r.nome_curso), 'Todos os cursos');
-  if (opcoesCurso.length === 1 && porNivel.length) opcoesCurso.push({ value: CURSO_NAO_INFORMADO, label: 'Curso não informado' });
+  const cursoCompartilhado = perfil === 'professor' && !!cursosDisponiveis?.length;
+  const porCurso = porNivel.filter(r => curso === TODOS || cursoCompartilhado || (r.nome_curso || CURSO_NAO_INFORMADO) === curso);
+  const opcoesCurso = cursosDisponiveis?.length ? opts(cursosDisponiveis, 'Todos os cursos') : opts(porNivel.map(r => r.nome_curso), 'Todos os cursos');
+  if (!cursosDisponiveis?.length && opcoesCurso.length === 1 && porNivel.length) opcoesCurso.push({ value: CURSO_NAO_INFORMADO, label: 'Curso não informado' });
   const porDim = porCurso.filter(r => dimensao === TODOS || r.dimensao === dimensao);
   const porArea = porDim.filter(r => area === TODOS || r.area === area);
   const porProfessor = porArea.filter(r => professor === TODOS || r.professor_avaliado === professor);
@@ -81,12 +84,13 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
     semestre: semestre === TODOS ? null : semestre,
     nivel: nivel === TODOS ? null : nivel,
     curso: curso === TODOS ? null : curso,
+    cursoCompartilhado,
     dimensao: dimensao === TODOS ? null : dimensao,
     area: area === TODOS ? null : area,
     professor: professor === TODOS ? null : professor,
     disciplina: disciplina === TODOS ? null : disciplina,
   };
-  const recorte = useMemo(() => filtrarSugestoes(rowsEscopo, filtrosAtuais), [rowsEscopo, semestre, nivel, curso, dimensao, area, professor, disciplina]);
+  const recorte = useMemo(() => filtrarSugestoes(rowsEscopo, filtrosAtuais), [rowsEscopo, semestre, nivel, curso, cursoCompartilhado, dimensao, area, professor, disciplina]);
   const resumo = useMemo(() => resumoSentimentos(recorte.map(r => r.sugestao)), [recorte]);
   const visiveis = useMemo(() => filtrarSugestoes(recorte, { sentimento: sent }), [recorte, sent]);
   const rotuloSemestres = semestre !== TODOS ? semestre : semestres?.length ? semestres.join(' · ') : 'todos os semestres';

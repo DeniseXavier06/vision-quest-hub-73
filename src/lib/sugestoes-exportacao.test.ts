@@ -23,6 +23,7 @@ describe('filtros das sugestões exportadas', () => {
     const semCurso = { ...sugestao('1', 'Bom atendimento'), nome_curso: '' };
     expect(filtrarSugestoes([semCurso], { curso: CURSO_NAO_INFORMADO })).toEqual([semCurso]);
     expect(filtrarSugestoes([semCurso], { curso: 'Direito' })).toEqual([]);
+    expect(filtrarSugestoes([semCurso], { curso: 'Direito', cursoCompartilhado: true })).toEqual([semCurso]);
   });
 
   it('filtra as sugestões docentes por nível, professor e disciplina', () => {

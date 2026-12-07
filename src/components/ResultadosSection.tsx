@@ -990,12 +990,13 @@ const ResultadosSection = () => {
         <DocentesSection
           key={grupo}
           perfil={grupo === 'docentes' ? 'docentes' : 'discentes'}
-          complementos={(dados, semestres, semestresSugestoes) => (
+          complementos={(dados, semestres, semestresSugestoes, cursosSugestoes) => (
             <StorytellingDiscentesSection
               publico={grupo === 'docentes' ? 'docentes' : 'discentes'}
               dadosCompartilhados={dados}
               semestresCompartilhados={semestres}
               semestresSugestoes={semestresSugestoes}
+              cursosSugestoes={cursosSugestoes}
             />
           )}
         />

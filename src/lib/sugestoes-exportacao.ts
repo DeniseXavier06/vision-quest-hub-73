@@ -8,6 +8,8 @@ export interface FiltrosSugestoes {
   semestre?: string | null;
   nivel?: string | null;
   curso?: string | null;
+  /** Indica que a sugestão institucional vale para qualquer curso selecionado. */
+  cursoCompartilhado?: boolean;
   dimensao?: string | null;
   area?: string | null;
   professor?: string | null;
@@ -20,7 +22,7 @@ export function filtrarSugestoes(rows: SugestaoExportavel[], filtros: FiltrosSug
   return rows.filter(r =>
     (!filtros.semestre || r.semestre === filtros.semestre) &&
     (!filtros.nivel || r.nivel === filtros.nivel) &&
-    (!filtros.curso || (r.nome_curso || CURSO_NAO_INFORMADO) === filtros.curso) &&
+    (!filtros.curso || filtros.cursoCompartilhado || (r.nome_curso || CURSO_NAO_INFORMADO) === filtros.curso) &&
     (!filtros.dimensao || r.dimensao === filtros.dimensao) &&
     (!filtros.area || r.area === filtros.area) &&
     (!filtros.professor || r.professor_avaliado === filtros.professor) &&

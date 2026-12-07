@@ -42,7 +42,7 @@ const CAMPO_GRUPO: Record<Grupo, keyof LinhaDocente> = {
 
 interface Props {
   perfil?: 'docentes' | 'discentes' | 'discentes-docentes';
-  complementos?: (dados: ResultadoDiscente[], semestres: string[], semestresSugestoes: string[]) => ReactNode;
+  complementos?: (dados: ResultadoDiscente[], semestres: string[], semestresSugestoes: string[], cursosSugestoes: string[]) => ReactNode;
 }
 const Capitulo = ({ n, titulo, texto }: { n: number; titulo: string; texto: string }) => (
   <div className="flex items-start gap-3 border-t pt-6"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span><div><h3 className="text-xl font-bold">{titulo}</h3><p className="text-sm text-muted-foreground">{texto}</p></div></div>
@@ -316,7 +316,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
       </Card>
 
       {complementos && <Capitulo n={4} titulo="Do diagnóstico à ação" texto="Leitura por curso, prioridades, encaminhamentos e a voz dos respondentes." />}
-      {complementos?.(filtrado, semestresAtivos, semestresSel.length ? semestresSel : ['2024.2', '2025.2', '2026.2'])}
+      {complementos?.(filtrado, semestresAtivos, semestresSel.length ? semestresSel : ['2024.2', '2025.2', '2026.2'], opcoes.cursos)}
     </div>
   );
 };
