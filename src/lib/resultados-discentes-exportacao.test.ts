@@ -23,6 +23,16 @@ describe('PDF Discentes respeita os filtros do painel', () => {
     expect(dados.prioridades[0].evidencias).toHaveLength(75);
     expect(dados.geral.respostas).toBe(1500);
   });
+  it('Colaborador exporta apenas a seção e o semestre filtrados', () => {
+    const rows = filtrarResultados([
+      { ...base, nivel: 'Colaboradores', curso: 'Seção A', professor: null },
+      { ...base, nivel: 'Colaboradores', curso: 'Seção B', semestre: '2025.2', total: 100 },
+    ], { semestres: ['2026.2'], campos: { curso: 'Seção A' } });
+    const dados = dadosPdfDiscentes(rows, ['curso', 'dimensao', 'area']);
+    expect(dados.semestres.map(s => s.semestre)).toEqual(['2026.2']);
+    expect(dados.grupos[0].dados.map(d => d.nome)).toEqual(['Seção A']);
+    expect(dados.geral.respostas).toBe(20);
+  });
   it('Discentes / Docentes agrupa por curso, professor e disciplina do recorte', () => {
     const rows = filtrarResultados([
       { ...base, professor: 'Ana', disciplina: 'Ética' },

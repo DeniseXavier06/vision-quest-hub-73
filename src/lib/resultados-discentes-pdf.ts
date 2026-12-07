@@ -1,14 +1,13 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { dadosPdfDiscentes, type CampoGrupoPdf } from './resultados-discentes-exportacao';
-import type { ResultadoDiscente } from './storytelling-discentes';
+import { dadosPdfDiscentes, type CampoGrupoPdf, type LinhaPdf } from './resultados-discentes-exportacao';
 
 const fmt = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Relatório completo e paginado; nunca limita os resultados à página visível. */
 export function criarPdfResultadosDiscentes(
-  rows: (ResultadoDiscente & { disciplina?: string })[], filtros: string[],
-  opcoes: { titulo?: string; campos?: CampoGrupoPdf[] } = {},
+  rows: LinhaPdf[], filtros: string[],
+  opcoes: { titulo?: string; campos?: CampoGrupoPdf[]; rotuloCurso?: string } = {},
 ) {
   const titulo = opcoes.titulo ?? 'Discentes';
   const dados = dadosPdfDiscentes(rows, opcoes.campos);
@@ -45,13 +44,13 @@ export function criarPdfResultadosDiscentes(
   tabela('1. Panorama', cabecalho, [valores(dados.geral)]);
   tabela('Visão geral por semestre', ['Semestre', ...cabecalho], dados.semestres.map(r => [r.semestre, ...valores(r)]));
 
-  const rotulos: Record<CampoGrupoPdf, string> = { curso: 'Curso', dimensao: 'Dimensão', area: 'Área', professor: 'Professor', disciplina: 'Disciplina' };
+  const rotulos: Record<CampoGrupoPdf, string> = { curso: opcoes.rotuloCurso ?? 'Curso', dimensao: 'Dimensão', area: 'Área', professor: 'Professor', disciplina: 'Disciplina' };
   for (const grupo of dados.grupos) {
     tabela(`2. Médias por ${rotulos[grupo.campo]}`, [rotulos[grupo.campo], ...cabecalho], grupo.dados.map(r => [r.nome, ...valores(r)]));
   }
   tabela('3. Questões - média e conceito', ['Questão', 'Dimensão', 'Área', ...dados.semestres.map(s => s.semestre), 'Média', 'Conceito'],
     dados.questoes.map(q => [q.questao, q.dimensao, q.area, ...q.porSemestre.map(m => m === null ? '-' : fmt(m)), fmt(q.media), q.conceito]));
-  tabela('4. Prioridades para os planos de ação', ['Nível', 'Curso', 'Dimensão', 'Área', 'Média', 'Conceito', 'Questões (média)'],
+  tabela('4. Prioridades para os planos de ação', ['Nível', opcoes.rotuloCurso ?? 'Curso', 'Dimensão', 'Área', 'Média', 'Conceito', 'Questões (média)'],
     dados.prioridades.length ? dados.prioridades.flatMap(p => p.evidencias.map(e => [p.nivel, p.curso, p.dimensao, p.area, fmt(p.media), p.conceito, `${e.questao} (${fmt(e.media)})`])) : [['Sem áreas prioritárias no recorte selecionado.', '', '', '', '', '', '']]);
   const paginas = doc.getNumberOfPages();
   for (let i = 1; i <= paginas; i++) {

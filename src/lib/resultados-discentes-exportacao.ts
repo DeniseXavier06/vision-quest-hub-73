@@ -1,5 +1,5 @@
 import { conceito, mediaHierarquica, mediaQuestoes, percFavoravel, totalRespostas, type LinhaResultado } from './medidas';
-import { areasParaAcao, type ResultadoDiscente } from './storytelling-discentes';
+import { areasParaAcao } from './storytelling-discentes';
 
 export interface FiltrosResultados {
   semestres: string[];
@@ -13,7 +13,7 @@ export function filtrarResultados<T extends LinhaResultado>(rows: T[], filtros: 
 }
 
 export type CampoGrupoPdf = 'curso' | 'dimensao' | 'area' | 'professor' | 'disciplina';
-type LinhaPdf = ResultadoDiscente & { disciplina?: string };
+export type LinhaPdf = LinhaResultado & { professor?: string | null; disciplina?: string | null };
 
 /** Agrupa pelo campo pedido com as mesmas medidas CPA do painel; linhas sem valor ficam em "(sem valor)". */
 function agruparPdf(rows: LinhaPdf[], campo: CampoGrupoPdf) {
@@ -29,11 +29,11 @@ function agruparPdf(rows: LinhaPdf[], campo: CampoGrupoPdf) {
 }
 
 export function dadosPdfDiscentes(rows: LinhaPdf[], campos: CampoGrupoPdf[] = ['curso', 'dimensao', 'area']) {
-  const resumo = (grupo: ResultadoDiscente[]) => {
+  const resumo = (grupo: LinhaPdf[]) => {
     const media = mediaHierarquica(grupo);
     return { media, conceito: conceito(media), favoravel: percFavoravel(grupo), respostas: totalRespostas(grupo) };
   };
-  const questoes = new Map<string, ResultadoDiscente[]>();
+  const questoes = new Map<string, LinhaPdf[]>();
   rows.forEach(r => {
     const chave = r.textoQuestao;
     const grupo = questoes.get(chave) || [];
@@ -50,6 +50,6 @@ export function dadosPdfDiscentes(rows: LinhaPdf[], campos: CampoGrupoPdf[] = ['
       media: mediaQuestoes(grupo), conceito: conceito(mediaQuestoes(grupo)),
       porSemestre: semestres.map(s => { const rs = grupo.filter(r => r.semestre === s); return rs.length ? mediaQuestoes(rs) : null; }),
     })).sort((a, b) => a.questao.localeCompare(b.questao)),
-    prioridades: areasParaAcao(rows),
+    prioridades: areasParaAcao(rows.map(r => ({ ...r, professor: r.professor ?? '' }))),
   };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Legend } from 'recharts';
-import { Loader2, GraduationCap, ChevronDown, FileDown } from 'lucide-react';
+import { Loader2, GraduationCap, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConceitoResultado, MediaConceito } from '@/components/ConceitoResultado';
@@ -17,7 +17,7 @@ import { selecionarAvaliacoesProfessor } from '@/lib/avaliacao-professor';
 import { expandirResultados, type ResultadosCompactos } from '@/lib/resultados-compactos';
 import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { filtrarResultados } from '@/lib/resultados-discentes-exportacao';
-import { useToast } from '@/hooks/use-toast';
+import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
 
 interface LinhaDocente extends LinhaResultado {
   professor: string;
@@ -50,9 +50,6 @@ const Capitulo = ({ n, titulo, texto }: { n: number; titulo: string; texto: stri
 const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   const isDisc = perfil === 'discentes';
   const isMisto = perfil === 'discentes-docentes';
-  const { toast } = useToast();
-  const [exportandoPdf, setExportandoPdf] = useState(false);
-  const [pdfPronto, setPdfPronto] = useState<{ blob: Blob; rows: LinhaDocente[] } | null>(null);
   const [rows, setRows] = useState<LinhaDocente[]>([]);
   const [loading, setLoading] = useState(true);
   const [nivel, setNivel] = useState(TODOS);
@@ -92,38 +89,6 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
     semestres: semestresSel,
     campos: Object.fromEntries(Object.entries({ nivel, curso, dimensao, area, professor, disciplina }).map(([k, v]) => [k, v === TODOS ? '' : v])),
   }), [rows, nivel, semestresSel, curso, dimensao, area, professor, disciplina]);
-
-  const exportarPdf = async () => {
-    if (pdfPronto?.rows === filtrado) {
-      const url = URL.createObjectURL(pdfPronto.blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `resultados-${isMisto ? 'discentes-docentes' : 'discentes'}-${new Date().toISOString().slice(0, 10)}.pdf`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      return;
-    }
-    setExportandoPdf(true);
-    try {
-      const { criarPdfResultadosDiscentes } = await import('@/lib/resultados-discentes-pdf');
-      const doc = criarPdfResultadosDiscentes(filtrado, [
-        `Semestres: ${semestresAtivos.join(', ')}`,
-        `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
-        `Curso: ${curso === TODOS ? 'Todos' : curso}`,
-        ...(isMisto ? [
-          `Professor: ${professor === TODOS ? 'Todos' : professor}`,
-          `Disciplina: ${disciplina === TODOS ? 'Todas' : disciplina}`,
-        ] : [
-          `Dimensão: ${dimensao === TODOS ? 'Todas' : dimensao}`,
-          `Área: ${area === TODOS ? 'Todas' : area}`,
-        ]),
-      ], isMisto ? { titulo: 'Discentes / Docentes', campos: ['curso', 'professor', 'disciplina'] } : undefined);
-      setPdfPronto({ blob: doc.output('blob'), rows: filtrado });
-      toast({ title: 'PDF pronto', description: 'Clique em Baixar PDF para salvar o relatório.' });
-    } catch {
-      toast({ title: 'Não foi possível gerar o PDF', description: 'Tente novamente.', variant: 'destructive' });
-    } finally { setExportandoPdf(false); }
-  };
 
   const comparativo = semestresAtivos.length > 1;
 
@@ -257,9 +222,25 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
           options={[{ value: TODOS, label: 'Todas as disciplinas' }, ...opcoes.disciplinas.map((s) => ({ value: s, label: s }))]} />
         </>}
         <Button variant="ghost" size="sm" onClick={() => { setNivel(TODOS); setSemestresSel([]); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }}>Limpar filtros</Button>
-        {(isDisc || isMisto) && <Button variant="outline" onClick={exportarPdf} disabled={exportandoPdf || !filtrado.length}>
-          {exportandoPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}{pdfPronto?.rows === filtrado ? 'Baixar PDF' : 'Exportar PDF'}
-        </Button>}
+        <ExportarResultadosPdf
+          rows={filtrado}
+          titulo={isMisto ? 'Discentes / Docentes' : isDisc ? 'Discentes' : 'Docentes'}
+          arquivo={`resultados-${perfil}`}
+          filtros={[
+            `Semestres: ${semestresAtivos.join(', ')}`,
+            `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
+            `Curso: ${curso === TODOS ? 'Todos' : curso}`,
+            ...(!isMisto ? [
+              `Dimensão: ${dimensao === TODOS ? 'Todas' : dimensao}`,
+              `Área: ${area === TODOS ? 'Todas' : area}`,
+            ] : []),
+            ...(!isDisc ? [
+              `Professor: ${professor === TODOS ? 'Todos' : professor}`,
+              `Disciplina: ${disciplina === TODOS ? 'Todas' : disciplina}`,
+            ] : []),
+          ]}
+          campos={isMisto ? ['curso', 'professor', 'disciplina'] : isDisc ? ['curso', 'dimensao', 'area'] : ['curso', 'dimensao', 'area', 'professor', 'disciplina']}
+        />
       </div>
 
       {complementos && <Capitulo n={1} titulo="Panorama" texto="Onde estamos: média, conceito e evolução por semestre." />}

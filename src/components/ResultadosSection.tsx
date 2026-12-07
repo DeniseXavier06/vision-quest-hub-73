@@ -34,6 +34,7 @@ import { ehPlanilhaSugestoes, lerArquivoSugestoes } from '@/lib/importar-sugesto
 import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { MatrizResultados } from '@/components/MatrizResultados';
 import { camposAvaliados } from '@/lib/campos-avaliados';
+import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
 
 export interface ResultadoRow {
   semestre: string;
@@ -1012,6 +1013,21 @@ const ResultadosSection = () => {
         <SearchableSelect value={filterDimensao} onValueChange={(v) => { setFilterDimensao(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as dimensões' }, ...filterOptions.dimensoes.map((s) => ({ value: s, label: s }))]} placeholder="Dimensão" className="w-[200px]" />
         <SearchableSelect value={filterArea} onValueChange={(v) => { setFilterArea(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as áreas' }, ...filterOptions.areas.map((s) => ({ value: s, label: s }))]} placeholder="Área" className="w-[200px]" />
         <Button variant="ghost" size="sm" onClick={clearFilters}>Limpar filtros</Button>
+        {grupo === 'colaborador' && <ExportarResultadosPdf
+          rows={filtered}
+          titulo="Colaborador"
+          arquivo="resultados-colaborador"
+          filtros={[
+            `Semestre: ${filterSemestre === 'all' ? 'Todos' : filterSemestre}`,
+            `Nível: ${filterNivel === 'all' ? 'Todos' : filterNivel}`,
+            `Seção: ${filterCurso === 'all' ? 'Todas' : filterCurso}`,
+            `Dimensão: ${filterDimensao === 'all' ? 'Todas' : filterDimensao}`,
+            `Área: ${filterArea === 'all' ? 'Todas' : filterArea}`,
+            ...(searchTerm ? [`Pesquisa: ${searchTerm}`] : []),
+          ]}
+          campos={['curso', 'dimensao', 'area']}
+          rotuloCurso="Seção"
+        />}
       </div>
 
           {(() => { const m = mediaQuestoes(colabData); const f = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
