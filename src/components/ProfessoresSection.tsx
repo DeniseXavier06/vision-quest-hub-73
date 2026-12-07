@@ -10,7 +10,9 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { BookUser, Plus, Pencil, Trash2, Search, Loader2 } from 'lucide-react';
+import { BookUser, Plus, Pencil, Trash2, Search, Loader2, Upload } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { conferirEmails, type ConferenciaEmails, type LinhaPlanilha } from '@/lib/professores-emails';
 import { toast } from 'sonner';
 
 interface Professor { id: string; nome: string; email: string | null }
@@ -25,6 +27,8 @@ const ProfessoresSection = () => {
   const [email, setEmail] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [excluirId, setExcluirId] = useState<string | null>(null);
+  const [conferencia, setConferencia] = useState<ConferenciaEmails | null>(null);
+  const [gravando, setGravando] = useState(false);
 
   const carregar = useCallback(async () => {
     const { data, error } = await supabase.from('professores').select('id, nome, email').order('nome');
@@ -76,6 +80,38 @@ const ProfessoresSection = () => {
     carregar();
   };
 
+  const lerLista = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo) return;
+    try {
+      const wb = XLSX.read(await arquivo.arrayBuffer(), { type: 'array' });
+      const linhas = wb.SheetNames.flatMap((n) => XLSX.utils.sheet_to_json<LinhaPlanilha>(wb.Sheets[n], { defval: '' }));
+      const resultado = conferirEmails(professores, linhas);
+      if (!resultado) { toast.error('Não encontrei as colunas de nome e e-mail na lista.'); return; }
+      setConferencia(resultado);
+    } catch {
+      toast.error('Não foi possível ler o arquivo.');
+    }
+  };
+
+  const gravarEmails = async () => {
+    if (!conferencia) return;
+    setGravando(true);
+    let gravados = 0;
+    let falhas = 0;
+    for (let i = 0; i < conferencia.atualizar.length; i += 10) {
+      const lote = conferencia.atualizar.slice(i, i + 10);
+      const respostas = await Promise.all(lote.map((a) => supabase.from('professores').update({ email: a.email }).eq('id', a.id)));
+      respostas.forEach((resp) => (resp.error ? falhas++ : gravados++));
+    }
+    setGravando(false);
+    if (falhas) toast.error(`${gravados} e-mails gravados e ${falhas} com erro.`);
+    else toast.success(`${gravados} e-mails gravados!`);
+    setConferencia(null);
+    carregar();
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -88,7 +124,13 @@ const ProfessoresSection = () => {
             </p>
           </div>
         </div>
-        <Button onClick={() => abrir()}><Plus className="h-4 w-4 mr-2" />Novo professor</Button>
+        <div className="flex gap-2">
+          <label className="cursor-pointer">
+            <Button variant="outline" asChild><span><Upload className="h-4 w-4 mr-2" />Importar e-mails</span></Button>
+            <input type="file" accept=".xlsx,.xls,.csv" className="hidden" aria-label="Importar e-mails" onChange={lerLista} />
+          </label>
+          <Button onClick={() => abrir()}><Plus className="h-4 w-4 mr-2" />Novo professor</Button>
+        </div>
       </div>
 
       <Card>
@@ -147,6 +189,59 @@ const ProfessoresSection = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setAberto(false)}>Cancelar</Button>
             <Button onClick={salvar} disabled={salvando}>{salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!conferencia} onOpenChange={(o) => !o && !gravando && setConferencia(null)}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Conferência da lista de e-mails</DialogTitle></DialogHeader>
+          {conferencia && (
+            <div className="space-y-4 text-sm">
+              <p>
+                <strong>{conferencia.atualizar.length}</strong> e-mails a gravar · <strong>{conferencia.iguais}</strong> já estavam iguais ·{' '}
+                <strong>{conferencia.naoEncontrados.length}</strong> nomes não encontrados · <strong>{conferencia.invalidos.length}</strong> e-mails inválidos
+              </p>
+              {conferencia.atualizar.length > 0 && (
+                <div className="rounded-md border max-h-64 overflow-y-auto">
+                  <Table>
+                    <TableHeader><TableRow><TableHead>Professor</TableHead><TableHead>E-mail da lista</TableHead></TableRow></TableHeader>
+                    <TableBody>
+                      {conferencia.atualizar.map((a) => (
+                        <TableRow key={a.id}>
+                          <TableCell className="font-medium">{a.nome}</TableCell>
+                          <TableCell>{a.email}{a.emailAtual && <span className="block text-xs text-muted-foreground">substitui {a.emailAtual}</span>}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+              {conferencia.naoEncontrados.length > 0 && (
+                <div>
+                  <p className="font-medium">Nomes da lista que não estão no cadastro (não serão gravados):</p>
+                  <p className="text-xs text-muted-foreground mt-1">{conferencia.naoEncontrados.join(' · ')}</p>
+                </div>
+              )}
+              {conferencia.conflitos.length > 0 && (
+                <div>
+                  <p className="font-medium text-destructive">Aparecem na lista com e-mails diferentes (não serão gravados):</p>
+                  <p className="text-xs text-muted-foreground mt-1">{conferencia.conflitos.join(' · ')}</p>
+                </div>
+              )}
+              {conferencia.invalidos.length > 0 && (
+                <div>
+                  <p className="font-medium text-destructive">E-mail vazio ou inválido:</p>
+                  <p className="text-xs text-muted-foreground mt-1">{conferencia.invalidos.map((i) => `${i.nome} (${i.email || 'vazio'})`).join(' · ')}</p>
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConferencia(null)} disabled={gravando}>Cancelar</Button>
+            <Button onClick={gravarEmails} disabled={gravando || !conferencia?.atualizar.length}>
+              {gravando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Gravar e-mails
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
