@@ -15,6 +15,7 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
   const tabelaRef = useRef<HTMLTableElement>(null);
   const [exportando, setExportando] = useState(false);
   const semestres = [...new Set(rows.map(r => r.semestre))].sort().join(', ');
+  const dimensaoPrimeiro = publico === 'colaborador';
   const titulo = `Resultado dos ${publico === 'colaborador' ? 'colaboradores' : 'coordenadores'} avaliando a instituição${semestres ? ` – ${semestres}` : ''}`;
   const exportar = async () => {
     const tabela = tabelaRef.current;
@@ -46,14 +47,17 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
         <table ref={tabelaRef} className="w-full border-collapse bg-background text-xs">
           <caption className="sr-only">{titulo}</caption>
           <thead><tr className="bg-primary text-primary-foreground">
-            <th scope="col" className="border p-2">Área</th><th scope="col" className="border p-2">Dimensão</th>
+            {dimensaoPrimeiro
+              ? <><th scope="col" className="border p-2">Dimensão</th><th scope="col" className="border p-2">Área</th></>
+              : <><th scope="col" className="border p-2">Área</th><th scope="col" className="border p-2">Dimensão</th></>}
             {matriz.colunas.map(c => <th scope="col" key={c} className="h-48 border p-2 align-bottom"><span className="inline-block whitespace-nowrap uppercase [writing-mode:vertical-rl] rotate-180">{c}</span></th>)}
             <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">MÉDIA DAS ÁREAS</span></th>
             <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">MÉDIA DA DIMENSÃO</span></th>
           </tr></thead>
           <tbody>{matriz.dimensoes.map(d => <Fragment key={d.dimensao}>{d.areas.map((a, i) => <tr key={a.area} className={i === 0 ? 'border-t-2 border-t-foreground' : ''}>
-            <th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>
-            {i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}
+            {dimensaoPrimeiro
+              ? <>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}<th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th></>
+              : <><th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>}
             {a.porColuna.map((v, j) => <td key={matriz.colunas[j]} className="border px-2 py-1 text-center font-semibold">{valor(v)}</td>)}
             <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>
             {i === 0 && <td rowSpan={d.areas.length} className="border bg-secondary p-2 text-center font-bold">{valor(d.media)}</td>}
