@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { filtrarSugestoes, filtrosSugestoesDescritos, type SugestaoExportavel } from './sugestoes-exportacao';
+
+const sugestao = (id: string, texto: string, semestre = '2026.2'): SugestaoExportavel => ({
+  id, semestre, sugestao: texto, nome_curso: id === '1' ? 'Direito' : 'Enfermagem',
+  dimensao: 'Avaliando a Instituição', area: id === '1' ? 'Biblioteca' : 'Infraestrutura',
+  nivel: 'Discentes', texto_questao: 'Deixe sua sugestão', codigo_turma: '', codigo_prova: '',
+  nome_prova: '', codigo_questao: '', disciplina_avaliada: '', professor_avaliado: '', coordenador_avaliado: '',
+});
+
+describe('filtros das sugestões exportadas', () => {
+  it('aplica curso, dimensão, área, semestre e sentimento sem limitar a quantidade', () => {
+    const rows = [
+      sugestao('1', 'Excelente atendimento'),
+      sugestao('2', 'Falta ventilação'),
+      sugestao('1', 'Biblioteca muito boa', '2025.2'),
+    ];
+    expect(filtrarSugestoes(rows, { semestre: '2026.2', curso: 'Direito', dimensao: 'Avaliando a Instituição', area: 'Biblioteca', sentimento: 'positivo' })).toEqual([rows[0]]);
+  });
+
+  it('descreve o recorte e o sentimento escolhidos', () => {
+    expect(filtrosSugestoesDescritos({ semestre: '2026.2', curso: 'Direito', sentimento: 'positivo' })).toEqual([
+      'Semestre: 2026.2', 'Curso: Direito', 'Dimensão: Todas', 'Área: Todas', 'Sentimento: positivo',
+    ]);
+  });
+});

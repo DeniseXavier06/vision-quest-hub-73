@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { classificarSentimento, resumoSentimentos, type Sentimento } from '@/lib/sentimento';
 import { sugestoesUnicas, type LinhaSugestao } from '@/lib/importar-sugestoes';
+import { ExportarSugestoesPdf } from '@/components/ExportarSugestoesPdf';
+import { filtrarSugestoes, filtrosSugestoesDescritos } from '@/lib/sugestoes-exportacao';
 
 const ROT: Record<Sentimento, string> = { positivo: 'Positivo', negativo: 'Negativo', neutro: 'Neutro' };
 const COR: Record<Sentimento, string> = { positivo: 'border-success/40 text-success', negativo: 'border-destructive/40 text-destructive', neutro: 'border-border text-muted-foreground' };
@@ -67,9 +69,15 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   const opts = (vals: string[]) => [{ value: TODOS, label: 'Todos' }, ...[...new Set(vals.filter(Boolean))].sort().map(v => ({ value: v, label: v }))];
   const porCurso = rowsSemestre.filter(r => curso === TODOS || r.nome_curso === curso);
   const porDim = porCurso.filter(r => dimensao === TODOS || r.dimensao === dimensao);
-  const recorte = useMemo(() => porDim.filter(r => area === TODOS || r.area === area), [porDim, area]);
+  const filtrosAtuais = {
+    semestre: semestre === TODOS ? null : semestre,
+    curso: curso === TODOS ? null : curso,
+    dimensao: dimensao === TODOS ? null : dimensao,
+    area: area === TODOS ? null : area,
+  };
+  const recorte = useMemo(() => filtrarSugestoes(rowsEscopo, filtrosAtuais), [rowsEscopo, semestre, curso, dimensao, area]);
   const resumo = useMemo(() => resumoSentimentos(recorte.map(r => r.sugestao)), [recorte]);
-  const visiveis = useMemo(() => sent ? recorte.filter(r => classificarSentimento(r.sugestao) === sent) : recorte, [recorte, sent]);
+  const visiveis = useMemo(() => filtrarSugestoes(recorte, { sentimento: sent }), [recorte, sent]);
   const rotuloSemestres = semestre !== TODOS ? semestre : semestres?.length ? semestres.join(' · ') : 'todos os semestres';
 
   return <section className="space-y-4 border-t pt-6">
@@ -90,7 +98,10 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
           <div className="flex flex-wrap gap-2">{(['positivo', 'neutro', 'negativo'] as Sentimento[]).map(k => <Button key={k} size="sm" variant={sent === k ? 'secondary' : 'outline'} onClick={() => setSent(sent === k ? null : k)}>{ROT[k]}: {resumo[k]} ({Math.round(resumo[k] / recorte.length * 100)}%)</Button>)}</div>
           <p className="text-xs text-muted-foreground">Classificação automática pelas palavras usadas; clique para filtrar.</p>
         </div>
-        <p className="text-sm text-muted-foreground">{visiveis.length} sugestões</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{visiveis.length} sugestões</p>
+          {perfil === 'aluno' && <ExportarSugestoesPdf rows={visiveis} filtros={filtrosSugestoesDescritos({ ...filtrosAtuais, sentimento: sent }, semestres)} />}
+        </div>
         <ul className="space-y-3">{visiveis.slice(0, limite).map(s => <li key={s.id} className="rounded-md border border-l-4 border-l-primary p-4">
           <div className="flex items-start justify-between gap-3"><p className="leading-6">“{s.sugestao}”</p>{(() => { const k = classificarSentimento(s.sugestao); return <Badge variant="outline" className={COR[k]}>{ROT[k]}</Badge>; })()}</div>
           <p className="mt-2 text-xs text-muted-foreground">{[s.semestre, s.nome_curso, s.nivel, s.dimensao, s.area].filter(Boolean).join(' · ')}{s.texto_questao && ` — ${s.texto_questao}`}</p>
