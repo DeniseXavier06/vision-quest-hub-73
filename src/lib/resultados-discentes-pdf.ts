@@ -1,20 +1,24 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { dadosPdfDiscentes } from './resultados-discentes-exportacao';
+import { dadosPdfDiscentes, type CampoGrupoPdf } from './resultados-discentes-exportacao';
 import type { ResultadoDiscente } from './storytelling-discentes';
 
 const fmt = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Relatório completo e paginado; nunca limita os resultados à página visível. */
-export function criarPdfResultadosDiscentes(rows: ResultadoDiscente[], filtros: string[]) {
-  const dados = dadosPdfDiscentes(rows);
+export function criarPdfResultadosDiscentes(
+  rows: (ResultadoDiscente & { disciplina?: string })[], filtros: string[],
+  opcoes: { titulo?: string; campos?: CampoGrupoPdf[] } = {},
+) {
+  const titulo = opcoes.titulo ?? 'Discentes';
+  const dados = dadosPdfDiscentes(rows, opcoes.campos);
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   const margem = 14;
   const largura = doc.internal.pageSize.getWidth();
   const altura = doc.internal.pageSize.getHeight();
   let y = 20;
   doc.setFontSize(18);
-  doc.text('CPA UniRios - Resultados Discentes', margem, y);
+  doc.text(`CPA UniRios - Resultados ${titulo}`, margem, y);
   y += 8;
   doc.setFontSize(10);
   const linhas = doc.splitTextToSize(filtros.join(' | '), largura - margem * 2);
@@ -41,7 +45,7 @@ export function criarPdfResultadosDiscentes(rows: ResultadoDiscente[], filtros: 
   tabela('1. Panorama', cabecalho, [valores(dados.geral)]);
   tabela('Visão geral por semestre', ['Semestre', ...cabecalho], dados.semestres.map(r => [r.semestre, ...valores(r)]));
 
-  const rotulos = { curso: 'Curso', dimensao: 'Dimensão', area: 'Área' };
+  const rotulos: Record<CampoGrupoPdf, string> = { curso: 'Curso', dimensao: 'Dimensão', area: 'Área', professor: 'Professor', disciplina: 'Disciplina' };
   for (const grupo of dados.grupos) {
     tabela(`2. Médias por ${rotulos[grupo.campo]}`, [rotulos[grupo.campo], ...cabecalho], grupo.dados.map(r => [r.nome, ...valores(r)]));
   }
@@ -52,7 +56,7 @@ export function criarPdfResultadosDiscentes(rows: ResultadoDiscente[], filtros: 
   const paginas = doc.getNumberOfPages();
   for (let i = 1; i <= paginas; i++) {
     doc.setPage(i); doc.setFontSize(8);
-    doc.text(`CPA UniRios | Discentes | Página ${i} de ${paginas}`, largura - margem, altura - 7, { align: 'right' });
+    doc.text(`CPA UniRios | ${titulo} | Página ${i} de ${paginas}`, largura - margem, altura - 7, { align: 'right' });
   }
   return doc;
 }

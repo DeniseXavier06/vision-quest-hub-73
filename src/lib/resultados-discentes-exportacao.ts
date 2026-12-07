@@ -1,4 +1,4 @@
-import { agruparPor, conceito, mediaHierarquica, mediaQuestoes, percFavoravel, totalRespostas, type LinhaResultado } from './medidas';
+import { conceito, mediaHierarquica, mediaQuestoes, percFavoravel, totalRespostas, type LinhaResultado } from './medidas';
 import { areasParaAcao, type ResultadoDiscente } from './storytelling-discentes';
 
 export interface FiltrosResultados {
@@ -12,7 +12,23 @@ export function filtrarResultados<T extends LinhaResultado>(rows: T[], filtros: 
     Object.entries(filtros.campos).every(([campo, valor]) => !valor || String(r[campo as keyof T]) === valor));
 }
 
-export function dadosPdfDiscentes(rows: ResultadoDiscente[]) {
+export type CampoGrupoPdf = 'curso' | 'dimensao' | 'area' | 'professor' | 'disciplina';
+type LinhaPdf = ResultadoDiscente & { disciplina?: string };
+
+/** Agrupa pelo campo pedido com as mesmas medidas CPA do painel; linhas sem valor ficam em "(sem valor)". */
+function agruparPdf(rows: LinhaPdf[], campo: CampoGrupoPdf) {
+  const grupos = new Map<string, LinhaPdf[]>();
+  rows.forEach(r => {
+    const nome = String(r[campo] ?? '').trim() || '(sem valor)';
+    grupos.set(nome, [...(grupos.get(nome) || []), r]);
+  });
+  return [...grupos.entries()].map(([nome, g]) => {
+    const media = mediaHierarquica(g);
+    return { nome, media, conceito: conceito(media), favoravel: percFavoravel(g), respostas: totalRespostas(g) };
+  });
+}
+
+export function dadosPdfDiscentes(rows: LinhaPdf[], campos: CampoGrupoPdf[] = ['curso', 'dimensao', 'area']) {
   const resumo = (grupo: ResultadoDiscente[]) => {
     const media = mediaHierarquica(grupo);
     return { media, conceito: conceito(media), favoravel: percFavoravel(grupo), respostas: totalRespostas(grupo) };
@@ -28,7 +44,7 @@ export function dadosPdfDiscentes(rows: ResultadoDiscente[]) {
   return {
     geral: resumo(rows),
     semestres: semestres.map(semestre => ({ semestre, ...resumo(rows.filter(r => r.semestre === semestre)) })),
-    grupos: (['curso', 'dimensao', 'area'] as const).map(campo => ({ campo, dados: agruparPor(rows, campo).sort((a, b) => b.media - a.media) })),
+    grupos: campos.map(campo => ({ campo, dados: agruparPdf(rows, campo).sort((a, b) => b.media - a.media) })),
     questoes: [...questoes.values()].map(grupo => ({
       questao: grupo[0].textoQuestao, dimensao: grupo[0].dimensao, area: grupo[0].area,
       media: mediaQuestoes(grupo), conceito: conceito(mediaQuestoes(grupo)),

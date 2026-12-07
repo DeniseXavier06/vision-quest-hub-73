@@ -101,7 +101,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
       const url = URL.createObjectURL(pdfPronto.blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `resultados-discentes-${new Date().toISOString().slice(0, 10)}.pdf`;
+      a.download = `resultados-${isMisto ? 'discentes-docentes' : 'discentes'}-${new Date().toISOString().slice(0, 10)}.pdf`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
       return;
@@ -113,9 +113,14 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
         `Semestres: ${semestresAtivos.join(', ')}`,
         `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
         `Curso: ${curso === TODOS ? 'Todos' : curso}`,
-        `Dimensão: ${dimensao === TODOS ? 'Todas' : dimensao}`,
-        `Área: ${area === TODOS ? 'Todas' : area}`,
-      ]);
+        ...(isMisto ? [
+          `Professor: ${professor === TODOS ? 'Todos' : professor}`,
+          `Disciplina: ${disciplina === TODOS ? 'Todas' : disciplina}`,
+        ] : [
+          `Dimensão: ${dimensao === TODOS ? 'Todas' : dimensao}`,
+          `Área: ${area === TODOS ? 'Todas' : area}`,
+        ]),
+      ], isMisto ? { titulo: 'Discentes / Docentes', campos: ['curso', 'professor', 'disciplina'] } : undefined);
       setPdfPronto({ blob: doc.output('blob'), rows: filtrado });
       toast({ title: 'PDF pronto', description: 'Clique em Baixar PDF para salvar o relatório.' });
     } catch {
@@ -255,7 +260,7 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
           options={[{ value: TODOS, label: 'Todas as disciplinas' }, ...opcoes.disciplinas.map((s) => ({ value: s, label: s }))]} />
         </>}
         <Button variant="ghost" size="sm" onClick={() => { setNivel(TODOS); setSemestresSel([]); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }}>Limpar filtros</Button>
-        {isDisc && <Button variant="outline" onClick={exportarPdf} disabled={exportandoPdf || !filtrado.length}>
+        {(isDisc || isMisto) && <Button variant="outline" onClick={exportarPdf} disabled={exportandoPdf || !filtrado.length}>
           {exportandoPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}{pdfPronto?.rows === filtrado ? 'Baixar PDF' : 'Exportar PDF'}
         </Button>}
       </div>
