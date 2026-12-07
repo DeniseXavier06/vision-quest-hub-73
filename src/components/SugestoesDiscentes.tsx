@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { classificarSentimento, resumoSentimentos, type Sentimento } from '@/lib/sentimento';
 import { sugestoesUnicas, type LinhaSugestao } from '@/lib/importar-sugestoes';
 import { ExportarSugestoesPdf } from '@/components/ExportarSugestoesPdf';
-import { filtrarSugestoes, filtrosSugestoesDescritos } from '@/lib/sugestoes-exportacao';
+import { CURSO_NAO_INFORMADO, filtrarSugestoes, filtrosSugestoesDescritos } from '@/lib/sugestoes-exportacao';
 
 const ROT: Record<Sentimento, string> = { positivo: 'Positivo', negativo: 'Negativo', neutro: 'Neutro' };
 const COR: Record<Sentimento, string> = { positivo: 'border-success/40 text-success', negativo: 'border-destructive/40 text-destructive', neutro: 'border-border text-muted-foreground' };
@@ -71,7 +71,9 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
   const rowsSemestre = semestre === TODOS ? rowsEscopo : rowsEscopo.filter(r => r.semestre === semestre);
   const opts = (vals: string[], todos = 'Todos') => [{ value: TODOS, label: todos }, ...[...new Set(vals.filter(Boolean))].sort().map(v => ({ value: v, label: v }))];
   const porNivel = rowsSemestre.filter(r => nivel === TODOS || r.nivel === nivel);
-  const porCurso = porNivel.filter(r => curso === TODOS || r.nome_curso === curso);
+  const porCurso = porNivel.filter(r => curso === TODOS || (r.nome_curso || CURSO_NAO_INFORMADO) === curso);
+  const opcoesCurso = opts(porNivel.map(r => r.nome_curso), 'Todos os cursos');
+  if (opcoesCurso.length === 1 && porNivel.length) opcoesCurso.push({ value: CURSO_NAO_INFORMADO, label: 'Curso não informado' });
   const porDim = porCurso.filter(r => dimensao === TODOS || r.dimensao === dimensao);
   const porArea = porDim.filter(r => area === TODOS || r.area === area);
   const porProfessor = porArea.filter(r => professor === TODOS || r.professor_avaliado === professor);
@@ -94,7 +96,7 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres }: Props) {
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <SearchableSelect value={semestre} onValueChange={v => { setSemestre(v); setNivel(TODOS); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(rowsEscopo.map(r => r.semestre), 'Todos os semestres')} placeholder="Semestre" />
       {perfil === 'professor' && <SearchableSelect value={nivel} onValueChange={v => { setNivel(v); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(rowsSemestre.map(r => r.nivel), 'Todos os níveis')} placeholder="Nível" />}
-      <SearchableSelect value={curso} onValueChange={v => { setCurso(v); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porNivel.map(r => r.nome_curso), 'Todos os cursos')} placeholder="Curso" />
+      <SearchableSelect value={curso} onValueChange={v => { setCurso(v); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opcoesCurso} placeholder="Curso" />
       <SearchableSelect value={dimensao} onValueChange={v => { setDimensao(v); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porCurso.map(r => r.dimensao), 'Todas as dimensões')} placeholder="Dimensão" />
       <SearchableSelect value={area} onValueChange={v => { setArea(v); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porDim.map(r => r.area), 'Todas as áreas')} placeholder="Área" />
       {perfil === 'professor' && <>

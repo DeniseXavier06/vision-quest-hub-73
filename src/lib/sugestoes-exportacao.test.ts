@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtrarSugestoes, filtrosSugestoesDescritos, type SugestaoExportavel } from './sugestoes-exportacao';
+import { CURSO_NAO_INFORMADO, filtrarSugestoes, filtrosSugestoesDescritos, type SugestaoExportavel } from './sugestoes-exportacao';
 
 const sugestao = (id: string, texto: string, semestre = '2026.2'): SugestaoExportavel => ({
   id, semestre, sugestao: texto, nome_curso: id === '1' ? 'Direito' : 'Enfermagem',
@@ -17,6 +17,12 @@ describe('filtros das sugestões exportadas', () => {
       sugestao('1', 'Biblioteca muito boa', '2025.2'),
     ];
     expect(filtrarSugestoes(rows, { semestre: '2026.2', curso: 'Direito', dimensao: 'Avaliando a Instituição', area: 'Biblioteca', sentimento: 'positivo' })).toEqual([rows[0]]);
+  });
+
+  it('seleciona sugestões sem curso sem inventar uma associação', () => {
+    const semCurso = { ...sugestao('1', 'Bom atendimento'), nome_curso: '' };
+    expect(filtrarSugestoes([semCurso], { curso: CURSO_NAO_INFORMADO })).toEqual([semCurso]);
+    expect(filtrarSugestoes([semCurso], { curso: 'Direito' })).toEqual([]);
   });
 
   it('filtra as sugestões docentes por nível, professor e disciplina', () => {
