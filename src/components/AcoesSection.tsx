@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/use-auth';
+import { podeAlterar, podeGerenciar } from '@/lib/acessos';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -209,6 +211,9 @@ function MultiSelectCombo({
 
 
 const AcoesSection = () => {
+  const { acesso } = useAuth();
+  const gerencia = podeGerenciar(acesso);
+  const altera = podeAlterar(acesso, 'acoes');
   const [acoes, setAcoes] = useState<AcaoLocal[]>([]);
   const [filterEixo, setFilterEixo] = useState('all');
   const [filterDimensao, setFilterDimensao] = useState('all');
@@ -573,7 +578,7 @@ const AcoesSection = () => {
           <h2 className="text-2xl font-heading font-bold text-foreground">Ações</h2>
           <p className="text-sm text-muted-foreground mt-1">Gestão das ações do plano CPA</p>
         </div>
-        <div className="flex gap-2">
+        {gerencia && <div className="flex gap-2">
           <label className="cursor-pointer">
             <Button variant="outline" className="gap-2" disabled={importing} asChild>
               <span><Upload className="w-4 h-4" />{importing ? 'Importando...' : 'Importar'}</span>
@@ -581,7 +586,7 @@ const AcoesSection = () => {
             <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden" onChange={handleImport} />
           </label>
           <Button onClick={openCreate} className="gap-2"><Plus className="w-4 h-4" />Nova Ação</Button>
-        </div>
+        </div>}
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
@@ -697,7 +702,7 @@ const AcoesSection = () => {
             <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{duplicatesCount}</Badge>
           )}
         </Button>
-        <Button
+        {gerencia && <><Button
           type="button"
           variant="default"
           className="gap-2"
@@ -730,7 +735,7 @@ const AcoesSection = () => {
             <X className="w-4 h-4" />
             Limpar seleção
           </Button>
-        )}
+        )}</>}
       </div>
 
       <Card>
@@ -745,7 +750,7 @@ const AcoesSection = () => {
             <Table className="w-full table-fixed text-xs">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[40px] px-2">
+                  {gerencia && <TableHead className="w-[40px] px-2">
                     <Checkbox
                       checked={todosSelecionados(sortedFiltered.map((a) => a.id), selectedIds)}
                       onCheckedChange={(checked) =>
@@ -755,7 +760,7 @@ const AcoesSection = () => {
                       }
                       aria-label="Selecionar todas as ações visíveis"
                     />
-                  </TableHead>
+                  </TableHead>}
                   {orderedCols.map((col, idx) => (
                     <SortableTableHead key={col.key} sortKey={col.key} currentKey={sortConfig.key} direction={sortConfig.direction} onSort={requestSort}
                       draggable isDragging={dragIndex === idx} isOver={overIndex === idx}
@@ -769,19 +774,19 @@ const AcoesSection = () => {
               <TableBody>
                 {sortedFiltered.map((acao) => (
                   <TableRow key={acao.id} className={selectedIds.has(acao.id) ? 'bg-warning/5' : ''}>
-                    <TableCell className="py-2 px-2 align-middle">
+                    {gerencia && <TableCell className="py-2 px-2 align-middle">
                       <Checkbox
                         checked={selectedIds.has(acao.id)}
                         onCheckedChange={() => toggleSelect(acao.id)}
                         aria-label="Selecionar ação"
                       />
-                    </TableCell>
+                    </TableCell>}
                     {orderedCols.map((col) => renderAcaoCell(col.key, acao))}
                     <TableCell className="py-2 px-2 align-middle">
                       <div className="flex items-center justify-end gap-0.5">
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openView(acao)} title="Visualizar"><Eye className="w-3.5 h-3.5" /></Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(acao)} title="Editar"><Pencil className="w-3.5 h-3.5" /></Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => setDeleteId(acao.id)} title="Excluir"><Trash2 className="w-3.5 h-3.5" /></Button>
+                        {altera && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(acao)} title="Editar"><Pencil className="w-3.5 h-3.5" /></Button>}
+                        {gerencia && <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => setDeleteId(acao.id)} title="Excluir"><Trash2 className="w-3.5 h-3.5" /></Button>}
                       </div>
                     </TableCell>
                   </TableRow>

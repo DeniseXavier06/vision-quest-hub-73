@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { type Setor } from '@/lib/mockData';
 import { supabase } from '@/integrations/supabase/client';
-import SidebarCPA from '@/components/SidebarCPA';
+import SidebarCPA, { menuItems } from '@/components/SidebarCPA';
+import { useAuth } from '@/hooks/use-auth';
+import { podeVer, primeiroModulo } from '@/lib/acessos';
 import DashboardOverview from '@/components/DashboardOverview';
 import AcoesSection from '@/components/AcoesSection';
 import CronogramaSection from '@/components/CronogramaSection';
@@ -21,7 +23,13 @@ import MedidasDrillSection from '@/components/MedidasDrillSection';
 
 
 const Index = () => {
-  const [activeSection, setActiveSection] = useState('dashboard');
+  const { acesso } = useAuth();
+  const [secaoEscolhida, setActiveSection] = useState('dashboard');
+  // Quem tem acesso restrito só abre os módulos liberados para ele.
+  const activeSection = podeVer(acesso, secaoEscolhida)
+    ? secaoEscolhida
+    : primeiroModulo(acesso, ['resultados', ...menuItems.map((m) => m.id)]) ?? '';
+  const podeLerSetores = podeVer(acesso, 'setores') || podeVer(acesso, 'acoes');
   const [setores, setSetores] = useState<Setor[]>([]);
 
   const fetchSetores = useCallback(async () => {
@@ -29,10 +37,11 @@ const Index = () => {
     if (data) setSetores(data.map((s) => ({ id: s.id, nome: s.nome, sigla: s.sigla, tipo: s.tipo, descricao: s.descricao || '', ativo: s.ativo })));
   }, []);
 
-  useEffect(() => { fetchSetores(); }, [fetchSetores]);
+  useEffect(() => { if (podeLerSetores) fetchSetores(); }, [fetchSetores, podeLerSetores]);
 
   const renderSection = () => {
     switch (activeSection) {
+      case '': return <p className="text-sm text-muted-foreground">Nenhum módulo foi liberado para o seu usuário. Fale com a administração da CPA.</p>;
       case 'setores': return <SetoresSection setores={setores} setSetores={setSetores} />;
       case 'usuarios': return <UsuariosSection setores={setores} />;
       case 'professores': return <ProfessoresSection />;

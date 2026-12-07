@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
+import { podeVer } from '@/lib/acessos';
 
 interface SidebarCPAProps {
   activeSection: string;
@@ -31,7 +32,7 @@ interface SidebarCPAProps {
 
 const STORAGE_KEY = 'cpa-sidebar-recolhida';
 
-const menuItems = [
+export const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'setores', label: 'Setores', icon: Building2 },
   { id: 'usuarios', label: 'Coordenadores', icon: UserCog },
@@ -59,8 +60,8 @@ const lerRecolhida = () => {
 
 const SidebarCPA = ({ activeSection, onSectionChange }: SidebarCPAProps) => {
   const [collapsed, setCollapsed] = useState(lerRecolhida);
-  const { isAdmin, user, signOut } = useAuth();
-  const items = isAdmin ? [...menuItems, { id: 'acessos', label: 'Acessos', icon: ShieldCheck }] : menuItems;
+  const { acesso, user, signOut } = useAuth();
+  const items = [...menuItems, { id: 'acessos', label: 'Acessos', icon: ShieldCheck }].filter((item) => podeVer(acesso, item.id));
 
   useEffect(() => {
     try {

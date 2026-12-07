@@ -2,9 +2,10 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/use-auth';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import TrocarSenha from '@/components/TrocarSenha';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, loading, aprovado, signOut } = useAuth();
+  const { user, loading, aprovado, trocarSenha, signOut } = useAuth();
 
   if (loading) {
     return (
@@ -30,6 +31,8 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
       </div>
     );
   }
+
+  if (trocarSenha) return <TrocarSenha />;
 
   return <>{children}</>;
 };

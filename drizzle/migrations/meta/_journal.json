@@ -106,6 +106,13 @@
       "when": 1796649471190,
       "tag": "0014_create_professores",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796650329339,
+      "tag": "0015_acessos_por_modulo",
+      "breakpoints": true
     }
   ]
 }

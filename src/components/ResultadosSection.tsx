@@ -28,6 +28,8 @@ import { conceito as conceitoCPA, mediaQuestoes, percFavoravel, totalRespostas }
 import DocentesSection from '@/components/DocentesSection';
 import StorytellingDiscentesSection from '@/components/StorytellingDiscentesSection';
 import SugestoesImportacao from '@/components/SugestoesImportacao';
+import { useAuth } from '@/hooks/use-auth';
+import { podeGerenciar } from '@/lib/acessos';
 import { ehPlanilhaSugestoes, lerArquivoSugestoes } from '@/lib/importar-sugestoes';
 import { MatrizResultados } from '@/components/MatrizResultados';
 import { camposAvaliados } from '@/lib/campos-avaliados';
@@ -197,6 +199,7 @@ function parseRow(row: Record<string, unknown>, tipoAvaliacao: string, fallbackS
 const PAGE_SIZE = 200;
 
 const ResultadosSection = () => {
+  const gerencia = podeGerenciar(useAuth().acesso);
   const [data, setData] = useState<ResultadoRow[]>([]);
   const [grupo, setGrupo] = useState<'discdoc' | 'colaborador' | 'coordenador' | 'docentes' | 'discentes-docentes'>('discdoc');
   const [importacoes, setImportacoes] = useState<Importacao[]>([]);
@@ -876,12 +879,12 @@ const ResultadosSection = () => {
                 Selecione um ou mais arquivos Excel (.xlsx) com os resultados das avaliações.
               </p>
             </div>
-            <label className="cursor-pointer">
+            {gerencia && <label className="cursor-pointer">
               <Button className="gap-2" disabled={importing} asChild>
                 <span><Upload className="w-4 h-4" />{importing ? 'Importando...' : 'Selecionar Arquivos'}</span>
               </Button>
               <input type="file" accept=".xlsx,.xls" multiple className="hidden" onChange={handleFileSelect} />
-            </label>
+            </label>}
           </CardContent>
         </Card>
 
@@ -928,7 +931,7 @@ const ResultadosSection = () => {
                         </div>
                         {imp.observacoes && <p className="text-xs text-muted-foreground mt-1">{imp.observacoes}</p>}
                       </div>
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteImport(imp)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                      {gerencia && <Button variant="ghost" size="icon" onClick={() => handleDeleteImport(imp)}><Trash2 className="w-4 h-4 text-destructive" /></Button>}
                     </CardContent>
                   </Card>
                 ))}
@@ -951,12 +954,12 @@ const ResultadosSection = () => {
           <Button variant="outline" className="gap-2" onClick={() => { setShowHistoryDialog(true); fetchImportacoes(); }}>
             <History className="w-4 h-4" /> Histórico
           </Button>
-          <label className="cursor-pointer">
+          {gerencia && <label className="cursor-pointer">
             <Button variant="outline" className="gap-2" disabled={importing} asChild>
               <span><Upload className="w-4 h-4" />Importar Mais</span>
             </Button>
             <input type="file" accept=".xlsx,.xls" multiple className="hidden" onChange={handleFileSelect} />
-          </label>
+          </label>}
         </div>
       </div>
 
@@ -1277,7 +1280,7 @@ const ResultadosSection = () => {
                       </div>
                       {imp.observacoes && <p className="text-xs text-muted-foreground mt-1">{imp.observacoes}</p>}
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteImport(imp)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    {gerencia && <Button variant="ghost" size="icon" onClick={() => handleDeleteImport(imp)}><Trash2 className="w-4 h-4 text-destructive" /></Button>}
                   </CardContent>
                 </Card>
               ))}

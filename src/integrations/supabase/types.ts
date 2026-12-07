@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      acessos_usuarios: {
+        Row: {
+          created_at: string
+          modulos: NonNullable<Json>
+          restrito: boolean
+          trocar_senha: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          modulos?: NonNullable<Json>
+          restrito?: boolean
+          trocar_senha?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          modulos?: NonNullable<Json>
+          restrito?: boolean
+          trocar_senha?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acessos_usuarios_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       acoes: {
         Row: {
           area: string
@@ -1188,6 +1224,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acesso_modulo: {
+        Args: { _alterar: boolean; _modulo: string }
+        Returns: boolean
+      }
       avaliacao_enviar: {
         Args: { p_respostas: Json; p_token: string }
         Returns: undefined
@@ -1195,6 +1235,10 @@ export type Database = {
       avaliacao_login: {
         Args: { p_ambiente: string; p_matricula: string; p_senha: string }
         Returns: Json
+      }
+      confirmar_troca_senha: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       has_role: {
         Args: {
