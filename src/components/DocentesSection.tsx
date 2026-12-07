@@ -14,6 +14,7 @@ import {
 } from '@/lib/medidas';
 import type { ResultadoDiscente } from '@/lib/storytelling-discentes';
 import { selecionarAvaliacoesProfessor } from '@/lib/avaliacao-professor';
+import { expandirResultados, type ResultadosCompactos } from '@/lib/resultados-compactos';
 import { filtrarResultados } from '@/lib/resultados-discentes-exportacao';
 import { useToast } from '@/hooks/use-toast';
 
@@ -65,22 +66,17 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
     let cancel = false;
     const carregar = (chave: string) => {
     if (!CACHE.has(chave)) CACHE.set(chave, (async () => {
-      const { data, error } = await supabase.rpc('resultados_perfil_agregados' as any, { perfil: chave });
+      // Resumo compacto: cada texto vem uma única vez, reduzindo ~10x o volume trafegado.
+      const { data, error } = await supabase.rpc('resultados_perfil_compactos', { perfil: chave });
       if (error) throw error;
-      return ((data as unknown as any[][]) || []).map(([semestre, nivel, curso, dimensao, area, textoQuestao, professor, disciplina,
-        excelente, bom, atendeParcialmente, regular, muitoRuim, naoSeAplica, total, somaMedia, n]) => ({
-        semestre: String(semestre), nivel: String(nivel), curso: String(curso || ''), dimensao: String(dimensao || ''), area: String(area || ''),
-        textoQuestao: String(textoQuestao || ''), professor: String(professor || ''), disciplina: String(disciplina || ''),
-        excelente: Number(excelente), bom: Number(bom), atendeParcialmente: Number(atendeParcialmente), regular: Number(regular),
-        muitoRuim: Number(muitoRuim), naoSeAplica: Number(naoSeAplica), total: Number(total),
-        media: Number(somaMedia) / Number(n), peso: Number(n) })) as LinhaDocente[];
+      return expandirResultados(data as unknown as ResultadosCompactos);
     })().catch((e) => { CACHE.delete(chave); throw e; }));
     const resultado = CACHE.get(chave);
     if (!resultado) return Promise.reject(new Error('Resultados indisponíveis'));
     return resultado;
     };
     setLoading(true);
-    carregar(isDisc || isMisto ? 'discentes' : 'docentes').then((r) => { if (!cancel) { setRows(isMisto ? selecionarAvaliacoesProfessor(r) : r); setLoading(false); } }).catch(() => { if (!cancel) setLoading(false); });
+    carregar(isMisto ? 'discentes-docentes' : isDisc ? 'discentes' : 'docentes').then((r) => { if (!cancel) { setRows(isMisto ? selecionarAvaliacoesProfessor(r) : r); setLoading(false); } }).catch(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
   }, [isDisc, isMisto]);
 

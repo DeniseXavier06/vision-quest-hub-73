@@ -1266,6 +1266,7 @@ export type Database = {
         Returns: Json
       }
       resultados_perfil_agregados: { Args: { perfil: string }; Returns: Json }
+      resultados_perfil_compactos: { Args: { perfil: string }; Returns: Json }
       resultados_publico_agregados: {
         Args: { anos: string[]; publico: string }
         Returns: Json
