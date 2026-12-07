@@ -19,6 +19,7 @@ import {
   Sigma,
   PanelLeftClose,
   PanelLeftOpen,
+  BookUser,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
@@ -34,6 +35,7 @@ const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'setores', label: 'Setores', icon: Building2 },
   { id: 'usuarios', label: 'Coordenadores', icon: UserCog },
+  { id: 'professores', label: 'Professores', icon: BookUser },
   { id: 'acoes', label: 'Ações', icon: ListChecks },
   { id: 'cronograma', label: 'Cronograma', icon: Calendar },
   { id: 'resultados', label: 'Resultados', icon: BarChart3 },

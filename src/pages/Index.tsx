@@ -9,6 +9,7 @@ import ResultadosSection from '@/components/ResultadosSection';
 import ReunioesSection from '@/components/ReunioesSection';
 import RelatoriosSection from '@/components/RelatoriosSection';
 import UsuariosSection from '@/components/UsuariosSection';
+import ProfessoresSection from '@/components/ProfessoresSection';
 import SetoresSection from '@/components/SetoresSection';
 import ConfiguracaoAmbienteSection from '@/components/ConfiguracaoAmbienteSection';
 import ImportacoesSection from '@/components/ImportacoesSection';
@@ -34,6 +35,7 @@ const Index = () => {
     switch (activeSection) {
       case 'setores': return <SetoresSection setores={setores} setSetores={setSetores} />;
       case 'usuarios': return <UsuariosSection setores={setores} />;
+      case 'professores': return <ProfessoresSection />;
       case 'acoes': return <AcoesSection />;
       case 'cronograma': return <CronogramaSection />;
       case 'resultados': return <ResultadosSection />;
