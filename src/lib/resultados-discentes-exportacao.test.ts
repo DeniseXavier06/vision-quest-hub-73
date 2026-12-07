@@ -23,4 +23,15 @@ describe('PDF Discentes respeita os filtros do painel', () => {
     expect(dados.prioridades[0].evidencias).toHaveLength(75);
     expect(dados.geral.respostas).toBe(1500);
   });
+  it('Discentes / Docentes agrupa por curso, professor e disciplina do recorte', () => {
+    const rows = filtrarResultados([
+      { ...base, professor: 'Ana', disciplina: 'Ética' },
+      { ...base, professor: 'Bruno', disciplina: 'Ética', media: 4.5 },
+      { ...base, professor: 'Carla', disciplina: 'Penal', media: 2 },
+    ], { semestres: [], campos: { disciplina: 'Ética' } });
+    const dados = dadosPdfDiscentes(rows, ['curso', 'professor', 'disciplina']);
+    expect(dados.grupos.map(g => g.campo)).toEqual(['curso', 'professor', 'disciplina']);
+    expect(dados.grupos[1].dados.map(d => d.nome)).toEqual(['Bruno', 'Ana']);
+    expect(dados.grupos[2].dados.map(d => d.nome)).toEqual(['Ética']);
+  });
 });
