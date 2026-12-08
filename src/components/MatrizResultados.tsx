@@ -55,7 +55,7 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
       </Button>
       </div>
     </div>
-    {dimensaoPrimeiro && <p className="text-sm text-muted-foreground">Como ler: cada <strong>linha</strong> é o que foi avaliado (dimensão) e cada <strong>coluna</strong> é a seção dos colaboradores que responderam. Todas as seções avaliaram todas as dimensões.</p>}
+    {dimensaoPrimeiro && <p className="text-sm text-muted-foreground">Como ler: cada <strong>linha</strong> é o que foi avaliado (dimensão) e cada <strong>coluna</strong> é o departamento dos colaboradores que responderam. Todos os departamentos avaliaram todas as dimensões.</p>}
     {!rows.length ? <p className="text-sm text-muted-foreground">Sem dados para os filtros selecionados.</p> :
       <div className="overflow-x-auto bg-background p-2">
         <table ref={tabelaRef} className="w-full border-collapse bg-background text-xs">

@@ -805,10 +805,12 @@ const ResultadosSection = () => {
 
   const { sorted: sortedFiltered, sortConfig, requestSort } = useSortable(filtered);
 
+  const ehColab = grupo === 'colaborador';
+  const rotuloCurso = ehColab ? 'Departamento' : 'Curso';
   const resColumns: ColumnDef[] = [
     { key: 'tipoAvaliacao', label: 'Tipo' },
     { key: 'semestre', label: 'Semestre' },
-    { key: 'curso', label: 'Curso' },
+    { key: 'curso', label: rotuloCurso },
     { key: 'dimensao', label: 'Dimensão' },
     { key: 'area', label: 'Área' },
     { key: 'textoQuestao', label: 'Questão' },
@@ -1010,7 +1012,7 @@ const ResultadosSection = () => {
         </div>
         <SearchableSelect value={filterSemestre} onValueChange={(v) => { setFilterSemestre(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os semestres' }, ...filterOptions.semestres.map((s) => ({ value: s, label: s }))]} placeholder="Semestre" className="w-[180px]" />
         <SearchableSelect value={filterNivel} onValueChange={(v) => { setFilterNivel(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os níveis' }, ...filterOptions.niveis.map((s) => ({ value: s, label: s }))]} placeholder="Nível" className="w-[180px]" />
-        <SearchableSelect value={filterCurso} onValueChange={(v) => { setFilterCurso(v); setPage(0); }} options={[{ value: 'all', label: 'Todos os cursos' }, ...filterOptions.cursos.map((s) => ({ value: s, label: s }))]} placeholder="Curso" className="w-[200px]" />
+        <SearchableSelect value={filterCurso} onValueChange={(v) => { setFilterCurso(v); setPage(0); }} options={[{ value: 'all', label: ehColab ? 'Todos os departamentos' : 'Todos os cursos' }, ...filterOptions.cursos.map((s) => ({ value: s, label: s }))]} placeholder={rotuloCurso} className="w-[200px]" />
         <SearchableSelect value={filterDimensao} onValueChange={(v) => { setFilterDimensao(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as dimensões' }, ...filterOptions.dimensoes.map((s) => ({ value: s, label: s }))]} placeholder="Dimensão" className="w-[200px]" />
         <SearchableSelect value={filterArea} onValueChange={(v) => { setFilterArea(v); setPage(0); }} options={[{ value: 'all', label: 'Todas as áreas' }, ...filterOptions.areas.map((s) => ({ value: s, label: s }))]} placeholder="Área" className="w-[200px]" />
         <Button variant="ghost" size="sm" onClick={clearFilters}>Limpar filtros</Button>
@@ -1021,13 +1023,13 @@ const ResultadosSection = () => {
           filtros={[
             `Semestre: ${filterSemestre === 'all' ? 'Todos' : filterSemestre}`,
             `Nível: ${filterNivel === 'all' ? 'Todos' : filterNivel}`,
-            `Seção: ${filterCurso === 'all' ? 'Todas' : filterCurso}`,
+            `Departamento: ${filterCurso === 'all' ? 'Todos' : filterCurso}`,
             `Dimensão: ${filterDimensao === 'all' ? 'Todas' : filterDimensao}`,
             `Área: ${filterArea === 'all' ? 'Todas' : filterArea}`,
             ...(searchTerm ? [`Pesquisa: ${searchTerm}`] : []),
           ]}
           campos={['curso', 'dimensao', 'area']}
-          rotuloCurso="Seção"
+          rotuloCurso="Departamento"
         />}
       </div>
 
@@ -1078,7 +1080,7 @@ const ResultadosSection = () => {
         </CardContent></Card>
         <Card><CardContent className="p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"><BookOpen className="w-5 h-5 text-primary" /></div>
-          <div><p className="text-2xl font-heading font-bold text-foreground">{stats.cursos}</p><p className="text-xs text-muted-foreground">Cursos</p></div>
+          <div><p className="text-2xl font-heading font-bold text-foreground">{stats.cursos}</p><p className="text-xs text-muted-foreground">{ehColab ? 'Departamentos' : 'Cursos'}</p></div>
         </CardContent></Card>
         <Card><CardContent className="p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"><Layers className="w-5 h-5 text-primary" /></div>

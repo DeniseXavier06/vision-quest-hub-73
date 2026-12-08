@@ -75,8 +75,8 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres, cursosDisponiv
   const porNivel = rowsSemestre.filter(r => nivel === TODOS || r.nivel === nivel);
   const cursoCompartilhado = perfil === 'professor' && !!cursosDisponiveis?.length;
   const porCurso = porNivel.filter(r => curso === TODOS || cursoCompartilhado || (r.nome_curso || CURSO_NAO_INFORMADO) === curso);
-  const opcoesCurso = cursosDisponiveis?.length ? opts(cursosDisponiveis, 'Todos os cursos') : opts(porNivel.map(r => r.nome_curso), 'Todos os cursos');
-  if (!cursosDisponiveis?.length && opcoesCurso.length === 1 && porNivel.length) opcoesCurso.push({ value: CURSO_NAO_INFORMADO, label: 'Curso não informado' });
+  const opcoesCurso = cursosDisponiveis?.length ? opts(cursosDisponiveis, 'Todos os cursos') : opts(porNivel.map(r => r.nome_curso), perfil === 'colaborador' ? 'Todos os departamentos' : 'Todos os cursos');
+  if (!cursosDisponiveis?.length && opcoesCurso.length === 1 && porNivel.length) opcoesCurso.push({ value: CURSO_NAO_INFORMADO, label: perfil === 'colaborador' ? 'Departamento não informado' : 'Curso não informado' });
   const porDim = porCurso.filter(r => dimensao === TODOS || r.dimensao === dimensao);
   const porArea = porDim.filter(r => area === TODOS || r.area === area);
   const porProfessor = porArea.filter(r => professor === TODOS || r.professor_avaliado === professor);
@@ -100,7 +100,7 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres, cursosDisponiv
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <SearchableSelect value={semestre} onValueChange={v => { setSemestre(v); setNivel(TODOS); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(rowsEscopo.map(r => r.semestre), 'Todos os semestres')} placeholder="Semestre" />
       {perfil === 'professor' && <SearchableSelect value={nivel} onValueChange={v => { setNivel(v); setCurso(TODOS); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(rowsSemestre.map(r => r.nivel), 'Todos os níveis')} placeholder="Nível" />}
-      <SearchableSelect value={curso} onValueChange={v => { setCurso(v); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opcoesCurso} placeholder="Curso" />
+      <SearchableSelect value={curso} onValueChange={v => { setCurso(v); setDimensao(TODOS); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opcoesCurso} placeholder={perfil === 'colaborador' ? 'Departamento' : 'Curso'} />
       <SearchableSelect value={dimensao} onValueChange={v => { setDimensao(v); setArea(TODOS); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porCurso.map(r => r.dimensao), 'Todas as dimensões')} placeholder="Dimensão" />
       <SearchableSelect value={area} onValueChange={v => { setArea(v); setProfessor(TODOS); setDisciplina(TODOS); }} options={opts(porDim.map(r => r.area), 'Todas as áreas')} placeholder="Área" />
       {perfil === 'professor' && <>
