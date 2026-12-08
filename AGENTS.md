@@ -18,4 +18,4 @@
 - Low-concept question exports (Results → Excel) and their import in Ações share the tested `src/lib/questoes-acoes.ts` helpers, so the sheet always carries every required action field and reimports never duplicate actions.
 
 - Eixo and área pickers in the Ações form build their options with the tested `src/lib/acoes-opcoes.ts` helper from the values already stored plus the fixed list, so a stored value always has a matching option and editing never blanks or rewrites it.
-- The collaborator matrix groups rows and columns through the tested `chavesColaborador` helper: a stored area equal to the respondent's section is not an evaluated area, and section names with or without acronym are one column, so the grid never degenerates into a diagonal.
+- The collaborator matrix groups rows and columns through the tested `chavesColaborador` helper: a stored area equal to the respondent's section is not an evaluated area, and section names with or without acronym are one column, so the grid never degenerates into a diagonal. Its overview orders rows by area and merges repeated area labels with row spans, preserving each dimension's scores and the question-detail view.

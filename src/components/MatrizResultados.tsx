@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ImageDown, Loader2 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { toast } from 'sonner';
@@ -23,6 +23,18 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
   const mediaLinha = !semDetalhe && matriz.dimensoes.some(d => d.areas.length > 1);
   const rotuloDetalhe = porQuestao ? 'Questão avaliada' : 'Área';
   const nomeArea = (a: string) => a || 'Área não informada';
+  // Only the collaborator overview groups repeated area labels; scores retain their original groups.
+  const agruparAreas = dimensaoPrimeiro && !porQuestao && !semDetalhe;
+  const linhas = matriz.dimensoes.flatMap(d => d.areas.map(a => ({ d, a })));
+  if (agruparAreas) linhas.sort((x, y) => x.a.area.localeCompare(y.a.area) || x.d.dimensao.localeCompare(y.d.dimensao));
+  const linhasTabela = linhas.map(({ d, a }, index) => {
+    const inicioDimensao = index === 0 || linhas[index - 1].d !== d;
+    const inicioArea = index === 0 || linhas[index - 1].a.area !== a.area;
+    let tamanhoDimensao = 1, tamanhoArea = 1;
+    while (index + tamanhoDimensao < linhas.length && linhas[index + tamanhoDimensao].d === d) tamanhoDimensao++;
+    while (index + tamanhoArea < linhas.length && linhas[index + tamanhoArea].a.area === a.area) tamanhoArea++;
+    return { d, a, inicioDimensao, inicioArea, tamanhoDimensao, tamanhoArea };
+  });
   const tabelaRef = useRef<HTMLTableElement>(null);
   const [exportando, setExportando] = useState(false);
   const semestres = [...new Set(rows.map(r => r.semestre))].sort().join(', ');
@@ -68,14 +80,14 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
             {(mediaLinha || !dimensaoPrimeiro) && <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">{porQuestao && dimensaoPrimeiro ? 'MÉDIA DA QUESTÃO' : 'MÉDIA DAS ÁREAS'}</span></th>}
             <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">MÉDIA DA DIMENSÃO</span></th>
           </tr></thead>
-          <tbody>{matriz.dimensoes.map(d => <Fragment key={d.dimensao}>{d.areas.map((a, i) => <tr key={a.area || '-'} className={i === 0 ? 'border-t-2 border-t-foreground' : ''}>
+          <tbody>{linhasTabela.map(({ d, a, inicioDimensao, inicioArea, tamanhoDimensao, tamanhoArea }) => <tr key={JSON.stringify([d.dimensao, a.area])} className={inicioDimensao ? 'border-t-2 border-t-foreground' : ''}>
             {dimensaoPrimeiro
-              ? <>{!semDetalhe && <th scope="row" className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>
-              : <><th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>}
+              ? <>{!semDetalhe && (!agruparAreas || inicioArea) && <th scope={agruparAreas ? 'rowgroup' : 'row'} rowSpan={agruparAreas ? tamanhoArea : 1} className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}{inicioDimensao && <th scope="rowgroup" rowSpan={tamanhoDimensao} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>
+              : <><th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>{inicioDimensao && <th scope="rowgroup" rowSpan={tamanhoDimensao} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>}
             {a.porColuna.map((v, j) => <td key={matriz.colunas[j]} className="border px-2 py-1 text-center font-semibold">{valor(v)}</td>)}
             {(mediaLinha || !dimensaoPrimeiro) && <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>}
-            {i === 0 && <td rowSpan={d.areas.length} className="border bg-secondary p-2 text-center font-bold">{valor(d.media)}</td>}
-          </tr>)}</Fragment>)}
+            {inicioDimensao && <td rowSpan={tamanhoDimensao} className="border bg-secondary p-2 text-center font-bold">{valor(d.media)}</td>}
+          </tr>)}
           <tr className="bg-secondary font-bold"><th colSpan={semDetalhe ? 1 : 2} className="border p-2 text-right">MÉDIA</th>
             {matriz.mediasColunas.map((v, j) => <td key={matriz.colunas[j]} className="border p-2 text-center">{valor(v)}</td>)}
             <td colSpan={mediaLinha || !dimensaoPrimeiro ? 2 : 1} className="border p-2 text-center">{valor(matriz.mediaGeral)}</td>
