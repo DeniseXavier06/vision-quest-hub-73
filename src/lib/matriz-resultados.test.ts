@@ -42,7 +42,7 @@ describe('matriz de resultados por público', () => {
       linha({ curso: 'GERÊNCIA ACADÊMICA - GAC', area: 'GERÊNCIA ACADÊMICA - GAC', media: 5 })];
     const { linha: l, coluna } = chavesColaborador(rows);
     const m = matrizResultados(rows, l, coluna);
-    expect(m.colunas).toEqual(['GERÊNCIA ACADÊMICA - GAC']);
+    expect(m.colunas).toEqual(['GERÊNCIA ACADÊMICA']);
     expect(m.dimensoes[0].areas).toEqual([{ area: 'Eixo - Gestão', media: 4.5, porColuna: [4.5] }]);
   });
 });

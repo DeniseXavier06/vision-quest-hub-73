@@ -1,4 +1,5 @@
 import { mediaQuestoes, type LinhaResultado } from './medidas';
+import { departamentoSemSigla } from './departamentos';
 
 /** Seção sem a sigla final ("GERÊNCIA ACADÊMICA - GAC" e "GERÊNCIA ACADÊMICA" são a mesma seção). */
 const chaveSecao = (v: string) => v.trim().replace(/\s+-\s+[A-Z]{2,6}$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toUpperCase();
@@ -10,13 +11,13 @@ export const areaAvaliada = (r: LinhaResultado) => chaveSecao(r.area) === chaveS
 export function chavesColaborador(rows: LinhaResultado[]) {
   const rotulos = new Map<string, string>(), areas = new Map<string, Set<string>>();
   rows.forEach(r => {
-    const k = chaveSecao(r.curso), atual = rotulos.get(k);
-    if (!atual || r.curso.trim().length > atual.length) rotulos.set(k, r.curso.trim());
+    const k = chaveSecao(r.curso);
+    if (!rotulos.has(k)) rotulos.set(k, departamentoSemSigla(r.curso));
     const a = areaAvaliada(r);
     if (a) areas.set(r.dimensao.trim(), (areas.get(r.dimensao.trim()) ?? new Set<string>()).add(a));
   });
   return {
-    coluna: (r: LinhaResultado) => rotulos.get(chaveSecao(r.curso)) ?? r.curso.trim(),
+    coluna: (r: LinhaResultado) => rotulos.get(chaveSecao(r.curso)) ?? departamentoSemSigla(r.curso),
     linha: (r: LinhaResultado) => {
       const a = areaAvaliada(r), doGrupo = areas.get(r.dimensao.trim());
       return a || (doGrupo?.size === 1 ? [...doGrupo][0] : '');

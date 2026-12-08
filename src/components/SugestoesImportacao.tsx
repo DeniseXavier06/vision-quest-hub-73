@@ -21,7 +21,7 @@ export default function SugestoesImportacao({ onImported, initialFile }: { onImp
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const valid = converterSugestoes(rows, mapping);
+  const valid = converterSugestoes(rows, mapping, perfil);
 
   useEffect(() => {
     supabase.from('ambientes_avaliacao').select('*').order('created_at', { ascending: false }).then(({ data, error }) => {

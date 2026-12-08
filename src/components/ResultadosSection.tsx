@@ -36,6 +36,7 @@ import { MatrizResultados } from '@/components/MatrizResultados';
 import { camposAvaliados } from '@/lib/campos-avaliados';
 import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
 import { mediasDepartamentos } from '@/lib/medias-departamentos';
+import { departamentoSemSigla } from '@/lib/departamentos';
 
 export interface ResultadoRow {
   semestre: string;
@@ -178,13 +179,15 @@ function parseNum(val: unknown): number {
 }
 
 function parseRow(row: Record<string, unknown>, tipoAvaliacao: string, fallbackSemestre = ''): ResultadoRow {
+  const nivel = String(row['NIVEL'] ?? row['NÍVEL'] ?? '').trim() || tipoAvaliacao;
+  const nome = (value: unknown) => nivel.toLowerCase().includes('colaborador') ? departamentoSemSigla(String(value)) : String(value);
   return {
     ...camposAvaliados(row),
     semestre: String(row['SEMESTRE_LETIVO'] ?? row['SEMESTRE'] ?? '').trim() || fallbackSemestre,
-    nivel: String(row['NIVEL'] ?? row['NÍVEL'] ?? '').trim() || tipoAvaliacao,
-    curso: String(row['NOME_CURSO'] ?? row['NOME_SECAO'] ?? ''),
+    nivel,
+    curso: nome(row['NOME_CURSO'] ?? row['NOME_SECAO'] ?? ''),
     dimensao: String(row['DIMENSAO'] ?? ''),
-    area: String(row['AREA'] ?? row['EIXO'] ?? row['NOME_SECAO'] ?? ''),
+    area: nome(row['AREA'] ?? row['EIXO'] ?? row['NOME_SECAO'] ?? ''),
     textoQuestao: String(row['TEXTO_QUESTAO'] ?? ''),
     excelente: parseNum(row['EXCELENTE']),
     bom: parseNum(row['BOM']),

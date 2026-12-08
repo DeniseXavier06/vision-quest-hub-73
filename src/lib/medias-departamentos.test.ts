@@ -16,7 +16,7 @@ describe('médias por departamentos', () => {
       linha({ media: 4.5 }),
     ]);
     expect(dados.map(r => [r.fullName, r.media])).toEqual([
-      ['REITORIA', 4.5], ['GERÊNCIA ACADÊMICA - GAC', 3.5],
+      ['REITORIA', 4.5], ['GERÊNCIA ACADÊMICA', 3.5],
     ]);
   });
   it('respeita o recorte recebido e não inclui departamentos sem avaliação', () => {

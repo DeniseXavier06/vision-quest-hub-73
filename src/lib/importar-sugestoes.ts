@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { z } from 'zod';
+import { departamentoSemSigla } from './departamentos';
 
 export const COLUNAS_SUGESTOES = ['NOME_CURSO', 'NIVEL', 'DIMENSAO', 'AREA', 'CODIGO_TURMA', 'CODIGO_PROVA', 'NOME_PROVA', 'CODIGO_QUESTAO', 'TEXTO_QUESTAO', 'DISCIPLINA_AVALIADA', 'PROFESSOR_AVALIADO', 'COORDENADOR_AVALIADO', 'SUGESTAO'] as const;
 export type LinhaSugestao = Record<Lowercase<typeof COLUNAS_SUGESTOES[number]>, string>;
@@ -22,9 +23,13 @@ export function sugestoesUnicas<T extends Partial<LinhaSugestao> & { semestre?: 
   });
 }
 
-export function converterSugestoes(rows: Record<string, unknown>[], mapping: Record<string, string>): LinhaSugestao[] {
+export function converterSugestoes(rows: Record<string, unknown>[], mapping: Record<string, string>, perfil?: string): LinhaSugestao[] {
   return sugestoesUnicas(rows.map(row => {
     const result = Object.fromEntries(COLUNAS_SUGESTOES.map(c => [c.toLowerCase(), String(row[mapping[c] || c] ?? '').trim()])) as LinhaSugestao;
+    if (perfil === 'colaborador') {
+      result.nome_curso = departamentoSemSigla(result.nome_curso);
+      result.area = departamentoSemSigla(result.area);
+    }
     return result;
   }).filter(row => textoSugestao.safeParse(row.sugestao).success));
 }
