@@ -1,0 +1,69 @@
+import { conceito, mediaHierarquica, mediaQuestoes, type LinhaResultado } from './medidas';
+import { normalizarNome } from './professores-emails';
+
+export type LinhaProfessor = LinhaResultado & { professor?: string | null; disciplina?: string | null };
+
+/** Uma folha do modelo: um professor em uma disciplina de um curso e semestre. */
+export interface FolhaProfessor {
+  semestre: string;
+  curso: string;
+  disciplina: string;
+  questoes: { questao: string; media: number }[];
+  media: number;
+  conceito: string;
+  sigla: string;
+}
+
+export interface ResultadoProfessor {
+  professor: string;
+  /** E-mail do cadastro de professores; vazio quando o nome não tem e-mail cadastrado. */
+  email: string;
+  folhas: FolhaProfessor[];
+  media: number;
+  sigla: string;
+}
+
+const SIGLAS: Record<string, string> = {
+  Excelente: 'E', Bom: 'B', 'Atende Parcialmente': 'AP', Regular: 'RE', 'Muito Ruim': 'MR',
+};
+export const siglaConceito = (media: number) => SIGLAS[conceito(media)] ?? 'N/A';
+
+/**
+ * Monta, a partir do recorte já filtrado no painel, o resultado de cada professor com as mesmas medidas CPA.
+ * Linhas sem professor não geram folha; o e-mail vem do cadastro pelo nome normalizado.
+ */
+export function resultadosPorProfessor(
+  rows: LinhaProfessor[], cadastro: { nome: string; email: string | null }[],
+): ResultadoProfessor[] {
+  const emails = new Map(cadastro.map(p => [normalizarNome(p.nome), (p.email ?? '').trim()]));
+  const professores = new Map<string, Map<string, LinhaProfessor[]>>();
+  rows.forEach(r => {
+    const professor = String(r.professor ?? '').trim();
+    if (!professor) return;
+    const folhas = professores.get(professor) ?? new Map<string, LinhaProfessor[]>();
+    const chave = [r.semestre, r.curso, String(r.disciplina ?? '').trim()].join('\u0000');
+    folhas.set(chave, [...(folhas.get(chave) ?? []), r]);
+    professores.set(professor, folhas);
+  });
+  return [...professores.entries()].map(([professor, folhas]) => {
+    const todas = [...folhas.values()].flat();
+    const media = mediaHierarquica(todas);
+    return {
+      professor,
+      email: emails.get(normalizarNome(professor)) ?? '',
+      media,
+      sigla: siglaConceito(media),
+      folhas: [...folhas.values()].map(grupo => {
+        const questoes = new Map<string, LinhaProfessor[]>();
+        grupo.forEach(r => questoes.set(r.textoQuestao, [...(questoes.get(r.textoQuestao) ?? []), r]));
+        const m = mediaHierarquica(grupo);
+        return {
+          semestre: grupo[0].semestre, curso: grupo[0].curso, disciplina: String(grupo[0].disciplina ?? '').trim(),
+          questoes: [...questoes.entries()].map(([questao, rs]) => ({ questao, media: mediaQuestoes(rs) }))
+            .sort((a, b) => a.questao.localeCompare(b.questao, 'pt-BR')),
+          media: m, conceito: conceito(m), sigla: siglaConceito(m),
+        };
+      }).sort((a, b) => b.semestre.localeCompare(a.semestre) || a.curso.localeCompare(b.curso, 'pt-BR') || a.disciplina.localeCompare(b.disciplina, 'pt-BR')),
+    };
+  }).sort((a, b) => a.professor.localeCompare(b.professor, 'pt-BR'));
+}

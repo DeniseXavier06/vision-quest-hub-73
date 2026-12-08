@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { filtrarResultados } from './resultados-discentes-exportacao';
+import { resultadosPorProfessor, siglaConceito, type LinhaProfessor } from './resultado-professor';
+
+const base: LinhaProfessor = {
+  semestre: '2025.2', nivel: 'Alunos', curso: 'Sistemas de Informação', dimensao: 'Avaliando o Professor', area: 'Estratégias de Ensino',
+  textoQuestao: 'O professor é claro ao ministrar os conteúdos.', professor: 'Joranaide Alves Ramos', disciplina: 'Trabalho de Graduação II',
+  media: 4.9, peso: 1, excelente: 9, bom: 1, atendeParcialmente: 0, regular: 0, muitoRuim: 0, naoSeAplica: 0, total: 10,
+};
+const cadastro = [{ nome: 'JORANAIDE ALVES RAMOS', email: 'joranaide.ramos@unirios.edu.br' }, { nome: 'Outro Professor', email: null }];
+
+describe('resultado por professor', () => {
+  it('gera uma folha por curso, disciplina e semestre com média e conceito do modelo', () => {
+    const rows = [base, { ...base, textoQuestao: 'O professor utiliza exemplos atualizados nas aulas.', media: 4.8 }];
+    const [r] = resultadosPorProfessor(rows, cadastro);
+    expect(r.email).toBe('joranaide.ramos@unirios.edu.br');
+    expect(r.folhas).toHaveLength(1);
+    expect(r.folhas[0]).toMatchObject({ semestre: '2025.2', curso: 'Sistemas de Informação', disciplina: 'Trabalho de Graduação II', media: 4.85, sigla: 'E' });
+    expect(r.folhas[0].questoes.map(q => q.media)).toEqual([4.9, 4.8]);
+  });
+  it('separa disciplinas e semestres do mesmo professor em folhas distintas', () => {
+    const [r] = resultadosPorProfessor([base, { ...base, disciplina: 'Banco de Dados' }, { ...base, semestre: '2026.2' }], cadastro);
+    expect(r.folhas.map(f => [f.semestre, f.disciplina])).toEqual([
+      ['2026.2', 'Trabalho de Graduação II'], ['2025.2', 'Banco de Dados'], ['2025.2', 'Trabalho de Graduação II'],
+    ]);
+  });
+  it('considera somente o recorte dos filtros do painel', () => {
+    const rows = filtrarResultados([base, { ...base, curso: 'Direito', professor: 'Outro Professor' }, { ...base, semestre: '2024.2' }],
+      { semestres: ['2025.2'], campos: { curso: 'Sistemas de Informação' } });
+    const r = resultadosPorProfessor(rows, cadastro);
+    expect(r.map(p => p.professor)).toEqual(['Joranaide Alves Ramos']);
+    expect(r[0].folhas).toHaveLength(1);
+  });
+  it('mantém o professor sem e-mail cadastrado, com e-mail vazio, e ignora linhas sem professor', () => {
+    const r = resultadosPorProfessor([{ ...base, professor: 'Outro Professor' }, { ...base, professor: 'Sem Cadastro' }, { ...base, professor: '' }], cadastro);
+    expect(r.map(p => [p.professor, p.email])).toEqual([['Outro Professor', ''], ['Sem Cadastro', '']]);
+  });
+  it('usa as siglas da tabela de conceitos', () => {
+    expect([4.84, 4.3, 3.5, 2.5, 1.5, 0].map(siglaConceito)).toEqual(['E', 'B', 'AP', 'RE', 'MR', 'N/A']);
+  });
+});

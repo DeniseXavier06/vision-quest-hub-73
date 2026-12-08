@@ -18,6 +18,9 @@ import { expandirResultados, type ResultadosCompactos } from '@/lib/resultados-c
 import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { filtrarResultados } from '@/lib/resultados-discentes-exportacao';
 import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
+import { ResultadoPorProfessor } from '@/components/ResultadoPorProfessor';
+import { useAuth } from '@/hooks/use-auth';
+import { podeGerenciar } from '@/lib/acessos';
 
 interface LinhaDocente extends LinhaResultado {
   professor: string;
@@ -50,6 +53,7 @@ const Capitulo = ({ n, titulo, texto }: { n: number; titulo: string; texto: stri
 const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   const isDisc = perfil === 'discentes';
   const isMisto = perfil === 'discentes-docentes';
+  const gerencia = podeGerenciar(useAuth().acesso);
   const [rows, setRows] = useState<LinhaDocente[]>([]);
   const [loading, setLoading] = useState(true);
   const [nivel, setNivel] = useState(TODOS);
@@ -241,6 +245,13 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
           ]}
           campos={isMisto ? ['curso', 'professor', 'disciplina'] : isDisc ? ['curso', 'dimensao', 'area'] : ['curso', 'dimensao', 'area', 'professor', 'disciplina']}
         />
+        {isMisto && gerencia && <ResultadoPorProfessor rows={filtrado} filtros={[
+          `Semestres: ${semestresAtivos.join(', ')}`,
+          `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
+          `Curso: ${curso === TODOS ? 'Todos' : curso}`,
+          `Professor: ${professor === TODOS ? 'Todos' : professor}`,
+          `Disciplina: ${disciplina === TODOS ? 'Todas' : disciplina}`,
+        ]} />}
       </div>
 
       {complementos && <Capitulo n={1} titulo="Panorama" texto="Onde estamos: média, conceito e evolução por semestre." />}
