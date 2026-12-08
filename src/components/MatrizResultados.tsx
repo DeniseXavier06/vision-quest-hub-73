@@ -5,17 +5,27 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ConceitoResultado, MediaConceito } from '@/components/ConceitoResultado';
 import { conceito, type LinhaResultado } from '@/lib/medidas';
-import { matrizResultados } from '@/lib/matriz-resultados';
+import { chavesColaborador, matrizResultados } from '@/lib/matriz-resultados';
 
 const abreviacoes: Record<string, string> = { Excelente: 'E', Bom: 'B', 'Atende Parcialmente': 'AP', Regular: 'R', 'Muito Ruim': 'MR' };
 const valor = (media: number | null) => media == null ? '–' : <MediaConceito valor={media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} conceito={conceito(media)} />;
 
 export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; publico: 'colaborador' | 'coordenador' }) {
-  const matriz = useMemo(() => matrizResultados(rows), [rows]);
+  const dimensaoPrimeiro = publico === 'colaborador';
+  const [porQuestao, setPorQuestao] = useState(false);
+  // Colaborador: colunas = seção de quem respondeu; a área só é linha quando a planilha traz uma área de fato avaliada.
+  const matriz = useMemo(() => {
+    if (!dimensaoPrimeiro) return matrizResultados(rows);
+    const { linha, coluna } = chavesColaborador(rows);
+    return matrizResultados(rows, porQuestao ? r => r.textoQuestao : linha, coluna);
+  }, [rows, dimensaoPrimeiro, porQuestao]);
+  const semDetalhe = dimensaoPrimeiro && matriz.dimensoes.every(d => d.areas.every(a => !a.area));
+  const mediaLinha = !semDetalhe && matriz.dimensoes.some(d => d.areas.length > 1);
+  const rotuloDetalhe = porQuestao ? 'Questão avaliada' : 'Área';
+  const nomeArea = (a: string) => a || 'Área não informada';
   const tabelaRef = useRef<HTMLTableElement>(null);
   const [exportando, setExportando] = useState(false);
   const semestres = [...new Set(rows.map(r => r.semestre))].sort().join(', ');
-  const dimensaoPrimeiro = publico === 'colaborador';
   const titulo = `Resultado dos ${publico === 'colaborador' ? 'colaboradores' : 'coordenadores'} avaliando a instituição${semestres ? ` – ${semestres}` : ''}`;
   const exportar = async () => {
     const tabela = tabelaRef.current;
@@ -38,37 +48,41 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
   return <section className="space-y-3 border-t pt-6" aria-label={titulo}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="text-xl font-bold">{titulo}</h3>
+      <div className="flex flex-wrap items-center gap-2">
+      {dimensaoPrimeiro && <Button variant="outline" size="sm" aria-pressed={porQuestao} onClick={() => setPorQuestao(v => !v)}>{porQuestao ? 'Ocultar questões' : 'Detalhar por questão'}</Button>}
       <Button variant="outline" size="sm" className="gap-2" onClick={exportar} disabled={exportando || !rows.length}>
         {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageDown className="h-4 w-4" />}Exportar imagem
       </Button>
+      </div>
     </div>
+    {dimensaoPrimeiro && <p className="text-sm text-muted-foreground">Como ler: cada <strong>linha</strong> é o que foi avaliado (dimensão) e cada <strong>coluna</strong> é a seção dos colaboradores que responderam. Todas as seções avaliaram todas as dimensões.</p>}
     {!rows.length ? <p className="text-sm text-muted-foreground">Sem dados para os filtros selecionados.</p> :
       <div className="overflow-x-auto bg-background p-2">
         <table ref={tabelaRef} className="w-full border-collapse bg-background text-xs">
           <caption className="sr-only">{titulo}</caption>
           <thead><tr className="bg-primary text-primary-foreground">
             {dimensaoPrimeiro
-              ? <><th scope="col" className="border p-2">Dimensão</th><th scope="col" className="border p-2">Área</th></>
+              ? <><th scope="col" className="border p-2">Dimensão avaliada</th>{!semDetalhe && <th scope="col" className="border p-2">{rotuloDetalhe}</th>}</>
               : <><th scope="col" className="border p-2">Área</th><th scope="col" className="border p-2">Dimensão</th></>}
             {matriz.colunas.map(c => <th scope="col" key={c} className="h-48 border p-2 align-bottom"><span className="inline-block whitespace-nowrap uppercase [writing-mode:vertical-rl] rotate-180">{c}</span></th>)}
-            <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">MÉDIA DAS ÁREAS</span></th>
+            {(mediaLinha || !dimensaoPrimeiro) && <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">{porQuestao && dimensaoPrimeiro ? 'MÉDIA DA QUESTÃO' : 'MÉDIA DAS ÁREAS'}</span></th>}
             <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">MÉDIA DA DIMENSÃO</span></th>
           </tr></thead>
-          <tbody>{matriz.dimensoes.map(d => <Fragment key={d.dimensao}>{d.areas.map((a, i) => <tr key={a.area} className={i === 0 ? 'border-t-2 border-t-foreground' : ''}>
+          <tbody>{matriz.dimensoes.map(d => <Fragment key={d.dimensao}>{d.areas.map((a, i) => <tr key={a.area || '-'} className={i === 0 ? 'border-t-2 border-t-foreground' : ''}>
             {dimensaoPrimeiro
-              ? <>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}<th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th></>
+              ? <>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}{!semDetalhe && <th scope="row" className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}</>
               : <><th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>}
             {a.porColuna.map((v, j) => <td key={matriz.colunas[j]} className="border px-2 py-1 text-center font-semibold">{valor(v)}</td>)}
-            <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>
+            {(mediaLinha || !dimensaoPrimeiro) && <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>}
             {i === 0 && <td rowSpan={d.areas.length} className="border bg-secondary p-2 text-center font-bold">{valor(d.media)}</td>}
           </tr>)}</Fragment>)}
-          <tr className="bg-secondary font-bold"><th colSpan={2} className="border p-2 text-right">MÉDIA</th>
+          <tr className="bg-secondary font-bold"><th colSpan={semDetalhe ? 1 : 2} className="border p-2 text-right">MÉDIA</th>
             {matriz.mediasColunas.map((v, j) => <td key={matriz.colunas[j]} className="border p-2 text-center">{valor(v)}</td>)}
-            <td colSpan={2} className="border p-2 text-center">{valor(matriz.mediaGeral)}</td>
+            <td colSpan={mediaLinha || !dimensaoPrimeiro ? 2 : 1} className="border p-2 text-center">{valor(matriz.mediaGeral)}</td>
           </tr>
-          <tr className="bg-secondary font-bold"><th colSpan={2} className="border p-2 text-right">CONCEITO</th>
+          <tr className="bg-secondary font-bold"><th colSpan={semDetalhe ? 1 : 2} className="border p-2 text-right">CONCEITO</th>
             {matriz.mediasColunas.map((v, j) => <td key={matriz.colunas[j]} className="border p-2 text-center">{v == null ? '–' : <ConceitoResultado valor={abreviacoes[conceito(v)]} />}</td>)}
-            <td colSpan={2} className="border p-2 text-center">{matriz.mediaGeral == null ? '–' : <ConceitoResultado valor={abreviacoes[conceito(matriz.mediaGeral)]} />}</td>
+            <td colSpan={mediaLinha || !dimensaoPrimeiro ? 2 : 1} className="border p-2 text-center">{matriz.mediaGeral == null ? '–' : <ConceitoResultado valor={abreviacoes[conceito(matriz.mediaGeral)]} />}</td>
           </tr></tbody>
         </table>
       </div>}
