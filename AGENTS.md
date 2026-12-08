@@ -19,3 +19,4 @@
 
 - Eixo and área pickers in the Ações form build their options with the tested `src/lib/acoes-opcoes.ts` helper from the values already stored plus the fixed list, so a stored value always has a matching option and editing never blanks or rewrites it.
 - The collaborator matrix groups rows and columns through the tested `chavesColaborador` helper: a stored area equal to the respondent's section is not an evaluated area, and section names with or without acronym are one column, so the grid never degenerates into a diagonal. Its overview orders rows by area and merges repeated area labels with row spans, preserving each dimension's scores and the question-detail view.
+- Collaborator department charts use `mediasDepartamentos` with filtered rows and shared CPA averages; canonical department names come from `chavesColaborador`, never the area field, to avoid mixing axes with departments.

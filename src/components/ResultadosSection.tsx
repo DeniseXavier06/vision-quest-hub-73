@@ -35,6 +35,7 @@ import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { MatrizResultados } from '@/components/MatrizResultados';
 import { camposAvaliados } from '@/lib/campos-avaliados';
 import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
+import { mediasDepartamentos } from '@/lib/medias-departamentos';
 
 export interface ResultadoRow {
   semestre: string;
@@ -759,19 +760,7 @@ const ResultadosSection = () => {
     return [...map.entries()].map(([name, value]) => ({ name, value }));
   }, [colabData]);
 
-  const colabMediaArea = useMemo(() => {
-    const map = new Map<string, { sum: number; count: number }>();
-    colabData.forEach(r => {
-      if (r.area && r.media > 0) {
-        const e = map.get(r.area) || { sum: 0, count: 0 };
-        e.sum += r.media; e.count += 1; map.set(r.area, e);
-      }
-    });
-    return [...map.entries()].map(([name, { sum, count }]) => ({
-      name: name.length > 25 ? name.substring(0, 25) + '…' : name,
-      media: Number((sum / count).toFixed(2)),
-    })).sort((a, b) => b.media - a.media).slice(0, 15);
-  }, [colabData]);
+  const colabMediaDepartamento = useMemo(() => mediasDepartamentos(colabData), [colabData]);
 
   const colabRespostas = useMemo(() => {
     let excelente = 0, bom = 0, regular = 0, atendeParcialmente = 0, muitoRuim = 0;
@@ -1192,16 +1181,16 @@ const ResultadosSection = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
-              <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" />Média por Área<ChartFontControl chartId="mediaArea" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" />Média por Departamento<ChartFontControl chartId="mediaArea" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
               <CardContent>
                 <div className="h-[350px]">
-                  {colabMediaArea.length > 0 ? (
+                  {colabMediaDepartamento.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={colabMediaArea} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                      <BarChart data={colabMediaDepartamento} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                         <XAxis type="number" tick={{ fontSize: fs('mediaArea') }} domain={[0, 'auto']} />
                         <YAxis dataKey="name" type="category" tick={{ fontSize: fs('mediaArea') - 1 }} width={180} />
-                        <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('mediaArea')}px` }} formatter={(value: number) => [value.toFixed(2), 'Média']} />
-                        <Bar dataKey="media" radius={[0, 4, 4, 0]} label={renderHBarLabel}>{colabMediaArea.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>
+                        <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('mediaArea')}px` }} labelFormatter={(_, payload) => payload[0]?.payload?.fullName ?? ''} formatter={(value: number) => [value.toFixed(2), 'Média']} />
+                        <Bar dataKey="media" radius={[0, 4, 4, 0]} label={renderHBarLabel}>{colabMediaDepartamento.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>
                       </BarChart>
                     </ResponsiveContainer>
                   ) : <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>}
