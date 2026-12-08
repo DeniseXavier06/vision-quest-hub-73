@@ -62,7 +62,7 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
           <caption className="sr-only">{titulo}</caption>
           <thead><tr className="bg-primary text-primary-foreground">
             {dimensaoPrimeiro
-              ? <><th scope="col" className="border p-2">Dimensão avaliada</th>{!semDetalhe && <th scope="col" className="border p-2">{rotuloDetalhe}</th>}</>
+              ? <>{!semDetalhe && <th scope="col" className="border p-2">{rotuloDetalhe}</th>}<th scope="col" className="border p-2">Dimensão avaliada</th></>
               : <><th scope="col" className="border p-2">Área</th><th scope="col" className="border p-2">Dimensão</th></>}
             {matriz.colunas.map(c => <th scope="col" key={c} className="h-48 border p-2 align-bottom"><span className="inline-block whitespace-nowrap uppercase [writing-mode:vertical-rl] rotate-180">{c}</span></th>)}
             {(mediaLinha || !dimensaoPrimeiro) && <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">{porQuestao && dimensaoPrimeiro ? 'MÉDIA DA QUESTÃO' : 'MÉDIA DAS ÁREAS'}</span></th>}
@@ -70,7 +70,7 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
           </tr></thead>
           <tbody>{matriz.dimensoes.map(d => <Fragment key={d.dimensao}>{d.areas.map((a, i) => <tr key={a.area || '-'} className={i === 0 ? 'border-t-2 border-t-foreground' : ''}>
             {dimensaoPrimeiro
-              ? <>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}{!semDetalhe && <th scope="row" className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}</>
+              ? <>{!semDetalhe && <th scope="row" className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>
               : <><th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>{i === 0 && <th scope="rowgroup" rowSpan={d.areas.length} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>}
             {a.porColuna.map((v, j) => <td key={matriz.colunas[j]} className="border px-2 py-1 text-center font-semibold">{valor(v)}</td>)}
             {(mediaLinha || !dimensaoPrimeiro) && <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>}
