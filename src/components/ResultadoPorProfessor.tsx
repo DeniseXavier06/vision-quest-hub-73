@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { resultadosPorProfessor, type LinhaProfessor, type ResultadoProfessor } from '@/lib/resultado-professor';
+import { arquivosPorProfessor, nomeArquivoProfessor, type LinhaProfessor, type ResultadoProfessor } from '@/lib/resultado-professor';
 import { normalizarNome } from '@/lib/professores-emails';
 import type { ImagensModelo } from '@/lib/resultado-professor-pdf';
 import timbrado from '@/assets/modelo-professor/timbrado.jpg.asset.json';
@@ -51,12 +51,12 @@ export function ResultadoPorProfessor({ rows, filtros }: Props) {
     return () => { cancelado = true; };
   }, [aberto, toast]);
 
-  const resultados = useMemo(() => (aberto ? resultadosPorProfessor(rows, cadastro) : []), [aberto, rows, cadastro]);
+  const resultados = useMemo(() => (aberto ? arquivosPorProfessor(rows, cadastro) : []), [aberto, rows, cadastro]);
   const visiveis = useMemo(() => {
     const termo = normalizarNome(busca);
     return termo ? resultados.filter(r => normalizarNome(r.professor).includes(termo)) : resultados;
   }, [resultados, busca]);
-  const semEmail = resultados.filter(r => !r.email).length;
+  const totalProfessores = new Set(resultados.map(r => r.professor)).size;
 
   const baixar = (r: ResultadoProfessor) => {
     if (!modelo) return;
@@ -64,7 +64,7 @@ export function ResultadoPorProfessor({ rows, filtros }: Props) {
       const url = URL.createObjectURL(modelo.gerar(r, modelo.imagens).output('blob'));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `resultado-${normalizarNome(r.professor).replace(/ /g, '-')}.pdf`;
+      a.download = nomeArquivoProfessor(r);
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -84,28 +84,29 @@ export function ResultadoPorProfessor({ rows, filtros }: Props) {
           <DialogTitle>Resultado por professor</DialogTitle>
           <DialogDescription>{filtros.join(' | ')}</DialogDescription>
         </DialogHeader>
+        <p className="text-sm text-muted-foreground">Baixe um PDF por professor, disciplina e curso, com os semestres selecionados. Nome do arquivo: email_disciplina_curso.pdf. Não há envio de e-mail.</p>
         {!modelo ? <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Pesquisar professor..." className="max-w-xs" />
             <p className="text-sm text-muted-foreground">
-              {resultados.length} professor(es) no recorte{semEmail ? ` · ${semEmail} sem e-mail cadastrado` : ''}
+              {totalProfessores} professor(es) no recorte · {resultados.length} PDF(s)
             </p>
           </div>
           <div className="max-h-[55vh] overflow-auto rounded-md border">
             <Table>
               <TableHeader><TableRow>
-                <TableHead>Professor</TableHead><TableHead>E-mail</TableHead><TableHead className="text-center">Disciplinas</TableHead>
+                <TableHead>Professor</TableHead><TableHead>E-mail</TableHead><TableHead>Disciplina / Curso</TableHead>
                 <TableHead className="text-center">Média</TableHead><TableHead className="text-center">Conceito</TableHead><TableHead />
               </TableRow></TableHeader>
               <TableBody>
-                {visiveis.map(r => <TableRow key={r.professor}>
+                {visiveis.map(r => <TableRow key={JSON.stringify([r.professor, r.folhas[0].disciplina, r.folhas[0].curso])}>
                   <TableCell className="font-medium">{r.professor}</TableCell>
                   <TableCell className={r.email ? '' : 'text-destructive'}>{r.email || 'Sem e-mail cadastrado'}</TableCell>
-                  <TableCell className="text-center">{r.folhas.length}</TableCell>
+                  <TableCell><div>{r.folhas[0].disciplina || 'Disciplina não informada'}</div><div className="text-xs text-muted-foreground">{r.folhas[0].curso}</div></TableCell>
                   <TableCell className="text-center">{r.media.toFixed(2)}</TableCell>
                   <TableCell className="text-center">{r.sigla}</TableCell>
                   <TableCell className="text-right">
-                    <Button size="sm" variant="outline" onClick={() => baixar(r)} aria-label={`Baixar PDF de ${r.professor}`}>
+                    <Button size="sm" variant="outline" onClick={() => baixar(r)} aria-label={`Baixar PDF de ${r.professor} — ${r.folhas[0].disciplina} — ${r.folhas[0].curso}`}>
                       <FileDown className="mr-2 h-4 w-4" />Baixar PDF
                     </Button>
                   </TableCell>

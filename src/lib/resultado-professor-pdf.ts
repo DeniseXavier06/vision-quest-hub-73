@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { ResultadoProfessor } from './resultado-professor';
+import { nomeArquivoProfessor, type ResultadoProfessor } from './resultado-professor';
 
 export interface ImagensModelo { timbrado: string; agradecimento: string }
 
@@ -10,6 +10,7 @@ const duasCasas = (n: number) => n.toFixed(2);
 /** PDF no modelo "Resultado do Aluno Avaliando Professor": uma folha timbrada por disciplina e a folha final de agradecimento. */
 export function criarPdfResultadoProfessor(resultado: ResultadoProfessor, imagens: ImagensModelo) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  doc.setProperties({ title: nomeArquivoProfessor(resultado).replace(/\.pdf$/, '') });
   const largura = doc.internal.pageSize.getWidth();
   const altura = doc.internal.pageSize.getHeight();
   const fundo = () => doc.addImage(imagens.timbrado, 'JPEG', 0, 0, largura, altura, 'timbrado', 'FAST');

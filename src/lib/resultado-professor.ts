@@ -28,6 +28,26 @@ const SIGLAS: Record<string, string> = {
 };
 export const siglaConceito = (media: number) => SIGLAS[conceito(media)] ?? 'N/A';
 
+/** Um arquivo por professor, disciplina e curso, mantendo todos os semestres filtrados. */
+export function arquivosPorProfessor(rows: LinhaProfessor[], cadastro: { nome: string; email: string | null }[]): ResultadoProfessor[] {
+  const grupos = new Map<string, LinhaProfessor[]>();
+  rows.forEach(r => {
+    const chave = JSON.stringify([r.professor, r.disciplina, r.curso]);
+    const grupo = grupos.get(chave) ?? [];
+    grupo.push(r);
+    grupos.set(chave, grupo);
+  });
+  return [...grupos.values()].flatMap(grupo => resultadosPorProfessor(grupo, cadastro))
+    .sort((a, b) => a.professor.localeCompare(b.professor, 'pt-BR') || a.folhas[0].curso.localeCompare(b.folhas[0].curso, 'pt-BR') || a.folhas[0].disciplina.localeCompare(b.folhas[0].disciplina, 'pt-BR'));
+}
+
+export function nomeArquivoProfessor(resultado: ResultadoProfessor): string {
+  const seguro = (valor: string) => valor.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/g, '');
+  const folha = resultado.folhas[0];
+  return [resultado.email || `sem-email-${resultado.professor}`, folha?.disciplina || 'disciplina-nao-informada', folha?.curso || 'curso-nao-informado']
+    .map(seguro).join('_') + '.pdf';
+}
+
 /**
  * Monta, a partir do recorte já filtrado no painel, o resultado de cada professor com as mesmas medidas CPA.
  * Linhas sem professor não geram folha; o e-mail vem do cadastro pelo nome normalizado.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filtrarResultados } from './resultados-discentes-exportacao';
-import { resultadosPorProfessor, siglaConceito, type LinhaProfessor } from './resultado-professor';
+import { arquivosPorProfessor, nomeArquivoProfessor, resultadosPorProfessor, siglaConceito, type LinhaProfessor } from './resultado-professor';
 
 const base: LinhaProfessor = {
   semestre: '2025.2', nivel: 'Alunos', curso: 'Sistemas de Informação', dimensao: 'Avaliando o Professor', area: 'Estratégias de Ensino',
@@ -10,6 +10,22 @@ const base: LinhaProfessor = {
 const cadastro = [{ nome: 'JORANAIDE ALVES RAMOS', email: 'joranaide.ramos@unirios.edu.br' }, { nome: 'Outro Professor', email: null }];
 
 describe('resultado por professor', () => {
+  it('nomeia o PDF com email_disciplina_curso', () => {
+    const [r] = arquivosPorProfessor([base], cadastro);
+    expect(nomeArquivoProfessor(r)).toBe('joranaide.ramos@unirios.edu.br_Trabalho de Graduação II_Sistemas de Informação.pdf');
+  });
+  it('separa arquivos por disciplina e curso sem perder os semestres selecionados', () => {
+    const arquivos = arquivosPorProfessor([base, { ...base, semestre: '2026.2' }, { ...base, disciplina: 'Banco de Dados' }, { ...base, curso: 'Direito' }], cadastro);
+    expect(arquivos).toHaveLength(3);
+    const trabalho = arquivos.find(r => r.folhas[0].curso === base.curso && r.folhas[0].disciplina === base.disciplina)!;
+    expect(trabalho.folhas.map(f => f.semestre)).toEqual(['2026.2', '2025.2']);
+    expect(trabalho.media).toBe(4.9);
+    expect(new Set(arquivos.map(nomeArquivoProfessor)).size).toBe(3);
+  });
+  it('permite baixar sem email e remove caracteres inválidos do nome', () => {
+    const [r] = arquivosPorProfessor([{ ...base, professor: 'Outro Professor', disciplina: 'Direito/Ética: II' }], cadastro);
+    expect(nomeArquivoProfessor(r)).toBe('sem-email-Outro Professor_Direito-Ética- II_Sistemas de Informação.pdf');
+  });
   it('gera uma folha por curso, disciplina e semestre com média e conceito do modelo', () => {
     const rows = [base, { ...base, textoQuestao: 'O professor utiliza exemplos atualizados nas aulas.', media: 4.8 }];
     const [r] = resultadosPorProfessor(rows, cadastro);
