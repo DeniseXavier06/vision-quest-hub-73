@@ -1,26 +1,29 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { nomeArquivoProfessor, type ResultadoProfessor } from './resultado-professor';
+import { nomeArquivoCoordenador, type ResultadoCoordenador } from './resultado-coordenador';
 
 export interface ImagensModelo { timbrado: string; agradecimento: string }
 
 const umaCasa = (n: number) => n.toFixed(1);
 const duasCasas = (n: number) => n.toFixed(2);
 
-/** PDF no modelo "Resultado do Aluno Avaliando Professor": uma folha timbrada por disciplina e a folha final de agradecimento. */
-export function criarPdfResultadoProfessor(resultado: ResultadoProfessor, imagens: ImagensModelo) {
+interface FolhaPdf { titulo: string; campos: [string, string][]; questoes: { questao: string; media: number }[]; media: number; sigla: string }
+
+/** Modelo timbrado da CPA: uma folha por item e a folha final de agradecimento, igual para professores e coordenadores. */
+function montarPdf(nome: string, folhas: FolhaPdf[], imagens: ImagensModelo) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-  doc.setProperties({ title: nomeArquivoProfessor(resultado).replace(/\.pdf$/, '') });
+  doc.setProperties({ title: nome.replace(/\.pdf$/, '') });
   const largura = doc.internal.pageSize.getWidth();
   const altura = doc.internal.pageSize.getHeight();
   const fundo = () => doc.addImage(imagens.timbrado, 'JPEG', 0, 0, largura, altura, 'timbrado', 'FAST');
 
-  resultado.folhas.forEach((folha, i) => {
+  folhas.forEach((folha, i) => {
     if (i) doc.addPage();
     fundo();
     doc.setTextColor(0);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-    doc.text(`Resultado do Aluno Avaliando Professor – ${folha.semestre}`, largura / 2, 47, { align: 'center' });
+    doc.text(folha.titulo, largura / 2, 47, { align: 'center' });
     let y = 58;
     const campo = (rotulo: string, valor: string) => {
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5);
@@ -31,10 +34,7 @@ export function criarPdfResultadoProfessor(resultado: ResultadoProfessor, imagen
       doc.text(linhas, x, y);
       y += 4 + linhas.length * 5.5;
     };
-    campo('CURSO', folha.curso);
-    campo('PROFESSOR', resultado.professor);
-    campo('DISCIPLINA', folha.disciplina);
-    campo('EMAIL', resultado.email);
+    folha.campos.forEach(([rotulo, valor]) => campo(rotulo, valor));
     const paginaInicial = doc.getNumberOfPages();
     autoTable(doc, {
       startY: y, margin: { left: 27.5, right: 25, top: 45, bottom: 30 },
@@ -79,4 +79,22 @@ export function criarPdfResultadoProfessor(resultado: ResultadoProfessor, imagen
   doc.text('Coordenadora da CPA', 30, 83);
   doc.text('Unirios – Centro Universitário do Rio São Francisco', 30, 88);
   return doc;
+}
+
+/** PDF no modelo "Resultado do Aluno Avaliando Professor": uma folha timbrada por disciplina. */
+export function criarPdfResultadoProfessor(resultado: ResultadoProfessor, imagens: ImagensModelo) {
+  return montarPdf(nomeArquivoProfessor(resultado), resultado.folhas.map(folha => ({
+    titulo: `Resultado do Aluno Avaliando Professor – ${folha.semestre}`,
+    campos: [['CURSO', folha.curso], ['PROFESSOR', resultado.professor], ['DISCIPLINA', folha.disciplina], ['EMAIL', resultado.email]],
+    questoes: folha.questoes, media: folha.media, sigla: folha.sigla,
+  })), imagens);
+}
+
+/** PDF para o coordenador: um curso, na área de atendimento do coordenador, em um semestre e nível. */
+export function criarPdfResultadoCoordenador(resultado: ResultadoCoordenador, imagens: ImagensModelo) {
+  return montarPdf(nomeArquivoCoordenador(resultado), [{
+    titulo: `Resultado do Aluno Avaliando o Coordenador – ${resultado.semestre}`,
+    campos: [['CURSO', resultado.curso], ['ÁREA', resultado.area], ['SEMESTRE', resultado.semestre], ['NÍVEL', resultado.nivel]],
+    questoes: resultado.questoes, media: resultado.media, sigla: resultado.sigla,
+  }], imagens);
 }

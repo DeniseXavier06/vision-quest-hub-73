@@ -52,17 +52,23 @@ export function nomeArquivoProfessor(resultado: ResultadoProfessor): string {
 
 export interface ArquivoCurso { pasta: string; nome: string; resultado: ResultadoProfessor }
 
-/** Download em massa: uma pasta por curso, sem que dois arquivos da mesma pasta tenham o mesmo nome. */
-export function arquivosPorCurso(resultados: ResultadoProfessor[]): ArquivoCurso[] {
+/** Uma pasta por curso, sem que dois arquivos da mesma pasta tenham o mesmo nome; serve a qualquer tipo de PDF baixado em massa. */
+export function pastasPorCurso<T>(itens: T[], curso: (item: T) => string, arquivo: (item: T) => string): { pasta: string; nome: string; item: T }[] {
   const usados = new Set<string>();
-  return resultados.map(resultado => {
-    const pasta = nomeSeguro(resultado.folhas[0]?.curso ?? '') || 'Curso não informado';
-    const base = nomeArquivoProfessor(resultado).replace(/\.pdf$/, '');
+  return itens.map(item => {
+    const pasta = nomeSeguro(curso(item) ?? '') || 'Curso não informado';
+    const base = arquivo(item).replace(/\.pdf$/, '');
     let nome = `${base}.pdf`;
     for (let n = 2; usados.has(`${pasta}/${nome}`.toLowerCase()); n++) nome = `${base} (${n}).pdf`;
     usados.add(`${pasta}/${nome}`.toLowerCase());
-    return { pasta, nome, resultado };
+    return { pasta, nome, item };
   });
+}
+
+/** Download em massa por professor: uma pasta por curso, com nomes únicos. */
+export function arquivosPorCurso(resultados: ResultadoProfessor[]): ArquivoCurso[] {
+  return pastasPorCurso(resultados, r => r.folhas[0]?.curso ?? '', nomeArquivoProfessor)
+    .map(({ pasta, nome, item }) => ({ pasta, nome, resultado: item }));
 }
 
 /**

@@ -19,6 +19,7 @@ import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { filtrarResultados } from '@/lib/resultados-discentes-exportacao';
 import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
 import { ResultadoPorProfessor } from '@/components/ResultadoPorProfessor';
+import { ehAreaCoordenador } from '@/lib/resultado-coordenador';
 import { useAuth } from '@/hooks/use-auth';
 import { podeGerenciar } from '@/lib/acessos';
 
@@ -251,6 +252,12 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
           `Curso: ${curso === TODOS ? 'Todos' : curso}`,
           `Professor: ${professor === TODOS ? 'Todos' : professor}`,
           `Disciplina: ${disciplina === TODOS ? 'Todas' : disciplina}`,
+        ]} />}
+        {isDisc && gerencia && ehAreaCoordenador(area) && <ResultadoPorProfessor modo="coordenador" rows={filtrado} filtros={[
+          `Semestres: ${semestresAtivos.join(', ')}`,
+          `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
+          `Curso: ${curso === TODOS ? 'Todos' : curso}`,
+          `Área: ${area}`,
         ]} />}
       </div>
 
