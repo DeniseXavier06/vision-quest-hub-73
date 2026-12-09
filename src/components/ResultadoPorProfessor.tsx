@@ -142,8 +142,11 @@ export function ResultadoPorProfessor({ rows, filtros }: Props) {
     <Button variant="outline" onClick={() => setAberto(true)} disabled={!rows.length}>
       <UserRound className="mr-2 h-4 w-4" />Resultado por professor
     </Button>
+    <Button variant="outline" onClick={() => setAberto(true)} disabled={!rows.length}>
+      <FolderDown className="mr-2 h-4 w-4" />Baixar todos os PDFs
+    </Button>
     <Dialog open={aberto} onOpenChange={setAberto}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Resultado por professor</DialogTitle>
           <DialogDescription>{filtros.join(' | ')}</DialogDescription>
