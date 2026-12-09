@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filtrarResultados } from './resultados-discentes-exportacao';
-import { arquivosPorProfessor, nomeArquivoProfessor, resultadosPorProfessor, siglaConceito, type LinhaProfessor } from './resultado-professor';
+import { arquivosPorCurso, arquivosPorProfessor, nomeArquivoProfessor, resultadosPorProfessor, siglaConceito, type LinhaProfessor } from './resultado-professor';
 
 const base: LinhaProfessor = {
   semestre: '2025.2', nivel: 'Alunos', curso: 'Sistemas de Informação', dimensao: 'Avaliando o Professor', area: 'Estratégias de Ensino',
@@ -21,6 +21,16 @@ describe('resultado por professor', () => {
     expect(trabalho.folhas.map(f => f.semestre)).toEqual(['2026.2', '2025.2']);
     expect(trabalho.media).toBe(4.9);
     expect(new Set(arquivos.map(nomeArquivoProfessor)).size).toBe(3);
+  });
+  it('no download em massa, cada curso vira uma pasta com os PDFs dos seus professores', () => {
+    const arquivos = arquivosPorCurso(arquivosPorProfessor([base, { ...base, disciplina: 'Banco de Dados' }, { ...base, curso: 'Direito' }], cadastro));
+    expect(arquivos.map(a => a.pasta).sort()).toEqual(['Direito', 'Sistemas de Informação', 'Sistemas de Informação']);
+    expect(arquivos.find(a => a.pasta === 'Direito')!.nome).toBe('joranaide.ramos@unirios.edu.br_Trabalho de Graduação II_Direito.pdf');
+  });
+  it('no download em massa, arquivos de mesmo nome na mesma pasta não se sobrescrevem', () => {
+    const [r] = arquivosPorProfessor([base], cadastro);
+    const arquivos = arquivosPorCurso([r, r]);
+    expect(arquivos[1].nome).toBe('joranaide.ramos@unirios.edu.br_Trabalho de Graduação II_Sistemas de Informação (2).pdf');
   });
   it('permite baixar sem email e remove caracteres inválidos do nome', () => {
     const [r] = arquivosPorProfessor([{ ...base, professor: 'Outro Professor', disciplina: 'Direito/Ética: II' }], cadastro);

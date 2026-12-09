@@ -41,11 +41,28 @@ export function arquivosPorProfessor(rows: LinhaProfessor[], cadastro: { nome: s
     .sort((a, b) => a.professor.localeCompare(b.professor, 'pt-BR') || a.folhas[0].curso.localeCompare(b.folhas[0].curso, 'pt-BR') || a.folhas[0].disciplina.localeCompare(b.folhas[0].disciplina, 'pt-BR'));
 }
 
+/** Remove o que não pode aparecer em nome de arquivo ou pasta. */
+export const nomeSeguro = (valor: string) => valor.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/g, '');
+
 export function nomeArquivoProfessor(resultado: ResultadoProfessor): string {
-  const seguro = (valor: string) => valor.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/g, '');
   const folha = resultado.folhas[0];
   return [resultado.email || `sem-email-${resultado.professor}`, folha?.disciplina || 'disciplina-nao-informada', folha?.curso || 'curso-nao-informado']
-    .map(seguro).join('_') + '.pdf';
+    .map(nomeSeguro).join('_') + '.pdf';
+}
+
+export interface ArquivoCurso { pasta: string; nome: string; resultado: ResultadoProfessor }
+
+/** Download em massa: uma pasta por curso, sem que dois arquivos da mesma pasta tenham o mesmo nome. */
+export function arquivosPorCurso(resultados: ResultadoProfessor[]): ArquivoCurso[] {
+  const usados = new Set<string>();
+  return resultados.map(resultado => {
+    const pasta = nomeSeguro(resultado.folhas[0]?.curso ?? '') || 'Curso não informado';
+    const base = nomeArquivoProfessor(resultado).replace(/\.pdf$/, '');
+    let nome = `${base}.pdf`;
+    for (let n = 2; usados.has(`${pasta}/${nome}`.toLowerCase()); n++) nome = `${base} (${n}).pdf`;
+    usados.add(`${pasta}/${nome}`.toLowerCase());
+    return { pasta, nome, resultado };
+  });
 }
 
 /**
