@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Legend, LabelList } from 'recharts';
 import { Loader2, GraduationCap, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,6 +22,7 @@ import { ResultadoPorProfessor } from '@/components/ResultadoPorProfessor';
 import { ehAreaCoordenador } from '@/lib/resultado-coordenador';
 import { useAuth } from '@/hooks/use-auth';
 import { podeGerenciar } from '@/lib/acessos';
+import { ChartCustomizer, legendProps, useChartCustom } from '@/components/ChartCustomizer';
 
 interface LinhaDocente extends LinhaResultado {
   professor: string;
@@ -51,6 +52,75 @@ interface Props {
 const Capitulo = ({ n, titulo, texto }: { n: number; titulo: string; texto: string }) => (
   <div className="flex items-start gap-3 border-t pt-6"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span><div><h3 className="text-xl font-bold">{titulo}</h3><p className="text-sm text-muted-foreground">{texto}</p></div></div>
 );
+
+const CONCEITOS_GRAFICO = [
+  { nome: 'Excelente', media: 5 },
+  { nome: 'Bom', media: 4 },
+  { nome: 'Atende Parcialmente', media: 3 },
+  { nome: 'Regular', media: 2 },
+  { nome: 'Muito Ruim', media: 1 },
+];
+
+function GraficoMediasGrupo({ id, titulo, dados, semestres, comparativo }: {
+  id: string;
+  titulo: string;
+  dados: any[];
+  semestres: string[];
+  comparativo: boolean;
+}) {
+  const ctl = useChartCustom(id, {
+    titulo,
+    legenda: comparativo,
+    series: comparativo
+      ? semestres.map((s, i) => ({ key: s, nome: s, cor: CORES_SEMESTRE[i % CORES_SEMESTRE.length] }))
+      : CONCEITOS_GRAFICO.map((c) => ({ key: c.nome, nome: c.nome, cor: corMedia(c.media) })),
+  });
+  const { cfg } = ctl;
+  const formatarMedia = (valor: number | null) => valor == null ? '' : Number(valor).toFixed(2);
+  const conceitosPresentes = CONCEITOS_GRAFICO.filter((c) => dados.some((d) => conceito(d.media) === c.nome));
+
+  return <Card>
+    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
+      <CardTitle className="text-base">{cfg.titulo}</CardTitle>
+      <ChartCustomizer ctl={ctl} />
+    </CardHeader>
+    <CardContent>
+      {dados.length === 0 ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">Sem dados para o filtro selecionado.</p>
+      ) : (
+        <ResponsiveContainer width="100%" height={Math.max(280, dados.length * (comparativo ? 70 : 36))}>
+          <BarChart data={dados} layout="vertical" margin={{ left: 10, right: 60, top: 8, bottom: 8 }}>
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+            <XAxis type="number" domain={[0, 5]} tick={{ fontSize: cfg.fonte }} />
+            <YAxis type="category" dataKey="nome" width={220} tick={{ fontSize: cfg.fonte }}
+              tickFormatter={(v: string) => (v.length > 34 ? v.slice(0, 34) + '…' : v)} />
+            <Tooltip formatter={(v: number) => (v == null ? '—' : Number(v).toFixed(2))} />
+            {cfg.legenda && <Legend {...legendProps(cfg)} payload={comparativo ? undefined : conceitosPresentes.map((c) => ({
+              value: cfg.series[c.nome].nome,
+              type: 'square' as const,
+              color: cfg.series[c.nome].cor,
+              id: c.nome,
+            }))} />}
+            {comparativo ? semestres.map((s) => (
+              <Bar key={s} dataKey={s} name={cfg.series[s].nome} fill={cfg.series[s].cor} radius={[0, 4, 4, 0]} maxBarSize={18} isAnimationActive={false}>
+                {cfg.rotulos && <LabelList dataKey={s} position="right" formatter={formatarMedia} fontSize={cfg.fonte} />}
+              </Bar>
+            )) : (
+              <Bar dataKey="media" name="Média" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+                {dados.map((d) => {
+                  const c = conceito(d.media);
+                  return <Cell key={d.nome} fill={cfg.series[c]?.cor ?? corMedia(d.media)} />;
+                })}
+                {cfg.rotulos && <LabelList dataKey="media" position="right" formatter={formatarMedia} fontSize={cfg.fonte} />}
+              </Bar>
+            )}
+          </BarChart>
+        </ResponsiveContainer>
+      )}
+    </CardContent>
+  </Card>;
+}
+
 const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
   const isDisc = perfil === 'discentes';
   const isMisto = perfil === 'discentes-docentes';
@@ -146,40 +216,16 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
 
   const mediaGeral = mediaHierarquica(filtrado);
 
-  const renderGrafico = (g: Grupo, rotulo: string) => {
-    const dados = dadosPorGrupo[g];
-    return (
-      <Card key={g}>
-        <CardHeader className="pb-2"><CardTitle className="text-base">{rotulo}</CardTitle></CardHeader>
-        <CardContent>
-          {dados.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-10 text-center">Sem dados para o filtro selecionado.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={Math.max(280, dados.length * 36)}>
-              <BarChart data={dados} layout="vertical" margin={{ left: 10, right: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" domain={[0, 5]} />
-                <YAxis type="category" dataKey="nome" width={220} tick={{ fontSize: 11 }}
-                  tickFormatter={(v: string) => (v.length > 34 ? v.slice(0, 34) + '…' : v)} />
-                <Tooltip formatter={(v: number) => (v == null ? '—' : Number(v).toFixed(2))} />
-                {comparativo && <Legend />}
-                {comparativo ? (
-                  semestresAtivos.map((s, i) => (
-                    <Bar key={s} dataKey={s} name={s} fill={CORES_SEMESTRE[i % CORES_SEMESTRE.length]} radius={[0, 4, 4, 0]} />
-                  ))
-                ) : (
-                  <Bar dataKey="media" name="Média" radius={[0, 4, 4, 0]}
-                    label={{ position: 'right', fontSize: 11, formatter: (v: number) => v.toFixed(2) }}>
-                    {dados.map((d, i) => <Cell key={i} fill={corMedia(d.media)} />)}
-                  </Bar>
-                )}
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </CardContent>
-      </Card>
-    );
-  };
+  const renderGrafico = (g: Grupo, rotulo: string) => (
+    <GraficoMediasGrupo
+      key={g}
+      id={`resultados-${perfil}-${g}`}
+      titulo={rotulo}
+      dados={dadosPorGrupo[g]}
+      semestres={semestresAtivos}
+      comparativo={comparativo}
+    />
+  );
 
   return (
     <div className="space-y-6">
