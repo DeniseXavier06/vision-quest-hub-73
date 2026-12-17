@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ImageDown, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, ImageDown, Loader2 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -9,16 +9,20 @@ import { chavesColaborador, matrizResultados } from '@/lib/matriz-resultados';
 
 const abreviacoes: Record<string, string> = { Excelente: 'E', Bom: 'B', 'Atende Parcialmente': 'AP', Regular: 'R', 'Muito Ruim': 'MR' };
 const valor = (media: number | null) => media == null ? '–' : <MediaConceito valor={media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} conceito={conceito(media)} />;
+const nomeDimensao = (r: LinhaResultado) => r.dimensao.trim() || 'Dimensão não informada';
 
 export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; publico: 'colaborador' | 'coordenador' }) {
   const dimensaoPrimeiro = publico === 'colaborador';
-  const [porQuestao, setPorQuestao] = useState(false);
+  const [dimensaoAberta, setDimensaoAberta] = useState<string | null>(null);
+  const dimensaoAtiva = dimensaoAberta && rows.some(r => nomeDimensao(r) === dimensaoAberta) ? dimensaoAberta : null;
+  const porQuestao = dimensaoAtiva !== null;
   // Colaborador: colunas = seção de quem respondeu; a área só é linha quando a planilha traz uma área de fato avaliada.
   const matriz = useMemo(() => {
     if (!dimensaoPrimeiro) return matrizResultados(rows);
     const { linha, coluna } = chavesColaborador(rows);
-    return matrizResultados(rows, porQuestao ? r => r.textoQuestao : linha, coluna);
-  }, [rows, dimensaoPrimeiro, porQuestao]);
+    const linhasMatriz = dimensaoAtiva ? rows.filter(r => nomeDimensao(r) === dimensaoAtiva) : rows;
+    return matrizResultados(linhasMatriz, porQuestao ? r => r.textoQuestao : linha, coluna);
+  }, [rows, dimensaoPrimeiro, dimensaoAtiva, porQuestao]);
   const semDetalhe = dimensaoPrimeiro && matriz.dimensoes.every(d => d.areas.every(a => !a.area));
   const mediaLinha = !semDetalhe && matriz.dimensoes.some(d => d.areas.length > 1);
   const rotuloDetalhe = porQuestao ? 'Questão avaliada' : 'Área';
@@ -61,13 +65,13 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="text-xl font-bold">{titulo}</h3>
       <div className="flex flex-wrap items-center gap-2">
-      {dimensaoPrimeiro && <Button variant="outline" size="sm" aria-pressed={porQuestao} onClick={() => setPorQuestao(v => !v)}>{porQuestao ? 'Ocultar questões' : 'Detalhar por questão'}</Button>}
+      {dimensaoAtiva && <Button variant="outline" size="sm" onClick={() => setDimensaoAberta(null)}>Voltar às dimensões</Button>}
       <Button variant="outline" size="sm" className="gap-2" onClick={exportar} disabled={exportando || !rows.length}>
         {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageDown className="h-4 w-4" />}Exportar imagem
       </Button>
       </div>
     </div>
-    {dimensaoPrimeiro && <p className="text-sm text-muted-foreground">Como ler: cada <strong>linha</strong> é o que foi avaliado (dimensão) e cada <strong>coluna</strong> é o departamento dos colaboradores que responderam. Todos os departamentos avaliaram todas as dimensões.</p>}
+    {dimensaoPrimeiro && <p className="text-sm text-muted-foreground">Como ler: cada <strong>linha</strong> é o que foi avaliado (dimensão) e cada <strong>coluna</strong> é o departamento dos colaboradores que responderam. Todos os departamentos avaliaram todas as dimensões. <strong>Clique em uma dimensão para mostrar ou ocultar suas questões.</strong></p>}
     {!rows.length ? <p className="text-sm text-muted-foreground">Sem dados para os filtros selecionados.</p> :
       <div className="overflow-x-auto bg-background p-2">
         <table ref={tabelaRef} className="w-full border-collapse bg-background text-xs">
@@ -82,7 +86,7 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
           </tr></thead>
           <tbody>{linhasTabela.map(({ d, a, inicioDimensao, inicioArea, tamanhoDimensao, tamanhoArea }) => <tr key={JSON.stringify([d.dimensao, a.area])} className={inicioDimensao ? 'border-t-2 border-t-foreground' : ''}>
             {dimensaoPrimeiro
-              ? <>{!semDetalhe && (!agruparAreas || inicioArea) && <th scope={agruparAreas ? 'rowgroup' : 'row'} rowSpan={agruparAreas ? tamanhoArea : 1} className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}{inicioDimensao && <th scope="rowgroup" rowSpan={tamanhoDimensao} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>
+              ? <>{!semDetalhe && (!agruparAreas || inicioArea) && <th scope={agruparAreas ? 'rowgroup' : 'row'} rowSpan={agruparAreas ? tamanhoArea : 1} className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}{inicioDimensao && <th scope="rowgroup" rowSpan={tamanhoDimensao} className="min-w-36 border bg-muted p-2 text-center"><button type="button" className="inline-flex items-center justify-center gap-1 font-semibold underline decoration-muted-foreground/40 underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={dimensaoAtiva === d.dimensao} aria-label={`${dimensaoAtiva === d.dimensao ? 'Ocultar' : 'Mostrar'} questões de ${d.dimensao}`} onClick={() => setDimensaoAberta(atual => atual === d.dimensao ? null : d.dimensao)}>{d.dimensao}{dimensaoAtiva === d.dimensao ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}</button></th>}</>
               : <><th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>{inicioDimensao && <th scope="rowgroup" rowSpan={tamanhoDimensao} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>}
             {a.porColuna.map((v, j) => <td key={matriz.colunas[j]} className="border px-2 py-1 text-center font-semibold">{valor(v)}</td>)}
             {(mediaLinha || !dimensaoPrimeiro) && <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>}
