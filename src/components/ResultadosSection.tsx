@@ -14,7 +14,7 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
-  LineChart, Line, Legend, ComposedChart,
+  LineChart, Line, Legend, ComposedChart, LabelList,
 } from 'recharts';
 import { Upload, FileSpreadsheet, BarChart3, PieChartIcon, Search, ChevronLeft, ChevronRight, Database, BookOpen, Layers, Calendar, History, Trash2, Eye, Users, Settings2, Minus, Plus } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -37,6 +37,7 @@ import { camposAvaliados } from '@/lib/campos-avaliados';
 import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
 import { mediasDepartamentos } from '@/lib/medias-departamentos';
 import { departamentoSemSigla } from '@/lib/departamentos';
+import { conceitosPorSemestre, mediasPorSemestre, respostasPorSemestre } from '@/lib/colaborador-comparativo';
 
 export interface ResultadoRow {
   semestre: string;
@@ -75,6 +76,7 @@ const chartColors = [
   'hsl(170, 50%, 40%)', 'hsl(25, 70%, 50%)', 'hsl(300, 40%, 45%)', 'hsl(60, 60%, 40%)',
 ];
 const pieColors = ['#1e3a5f', '#2d8a9e', '#5cbdb9', '#e8b84a', '#c45c7c', '#6c5ce7', '#4a6741', '#cd7f32', '#8b6f5e', '#574b90'];
+const CORES_SEMESTRE = ['#4285f4', '#34a853', '#fbbc04', '#ea4335', '#6c5ce7', '#2d8a9e'];
 
 // Cores padronizadas por conceito (conforme referência CPA)
 const CONCEITO_COLORS: Record<string, string> = {
@@ -743,19 +745,16 @@ const ResultadosSection = () => {
       });
   }, [colabData]);
 
-  const colabMediaDimensao = useMemo(() => {
-    const map = new Map<string, { sum: number; count: number }>();
-    colabData.forEach(r => {
-      if (r.dimensao && r.media > 0) {
-        const e = map.get(r.dimensao) || { sum: 0, count: 0 };
-        e.sum += r.media; e.count += 1; map.set(r.dimensao, e);
-      }
-    });
-    return [...map.entries()].map(([name, { sum, count }]) => ({
-      name: name.length > 25 ? name.substring(0, 25) + '…' : name,
-      media: Number((sum / count).toFixed(2)),
-    })).sort((a, b) => b.media - a.media);
-  }, [colabData]);
+  const semestresComparativo = useMemo(
+    () => filterSemestre === 'all' && colabPorSemestre.length > 1 ? colabPorSemestre.map((item) => item.semestre) : [],
+    [filterSemestre, colabPorSemestre],
+  );
+  const comparativoSemestres = semestresComparativo.length > 1;
+
+  const colabMediaDimensao = useMemo(
+    () => mediasPorSemestre(colabData, semestresComparativo, (row) => row.dimensao),
+    [colabData, semestresComparativo],
+  );
 
   const colabConceitos = useMemo(() => {
     const map = new Map<string, number>();
@@ -763,7 +762,14 @@ const ResultadosSection = () => {
     return [...map.entries()].map(([name, value]) => ({ name, value }));
   }, [colabData]);
 
-  const colabMediaDepartamento = useMemo(() => mediasDepartamentos(colabData), [colabData]);
+  const colabMediaDepartamento = useMemo(
+    () => mediasDepartamentos(colabData, semestresComparativo),
+    [colabData, semestresComparativo],
+  );
+  const colabConceitosComparativo = useMemo(
+    () => conceitosPorSemestre(colabData, semestresComparativo),
+    [colabData, semestresComparativo],
+  );
 
   const colabRespostas = useMemo(() => {
     let excelente = 0, bom = 0, regular = 0, atendeParcialmente = 0, muitoRuim = 0;
@@ -780,20 +786,16 @@ const ResultadosSection = () => {
     ].filter(d => d.value > 0);
   }, [colabData]);
 
-  const colabRadarDimensao = useMemo(() => {
-    const map = new Map<string, { sum: number; count: number }>();
-    colabData.forEach(r => {
-      if (r.dimensao && r.media > 0) {
-        const e = map.get(r.dimensao) || { sum: 0, count: 0 };
-        e.sum += r.media; e.count += 1; map.set(r.dimensao, e);
-      }
-    });
-    return [...map.entries()].map(([name, { sum, count }]) => ({
-      dimensao: name.length > 18 ? name.substring(0, 18) + '…' : name,
-      media: Number((sum / count).toFixed(2)),
-      fullMark: 5,
-    }));
-  }, [colabData]);
+  const colabRespostasComparativo = useMemo(
+    () => respostasPorSemestre(colabData, semestresComparativo),
+    [colabData, semestresComparativo],
+  );
+
+  const colabRadarDimensao = useMemo(() => colabMediaDimensao.map((item) => ({
+    ...item,
+    dimensao: item.fullName.length > 18 ? `${item.fullName.substring(0, 18)}…` : item.fullName,
+    fullMark: 5,
+  })), [colabMediaDimensao]);
 
   const { sorted: sortedFiltered, sortConfig, requestSort } = useSortable(filtered);
 
@@ -1148,7 +1150,10 @@ const ResultadosSection = () => {
                         <PolarGrid />
                         <PolarAngleAxis dataKey="dimensao" tick={{ fontSize: fs('radarDim') - 2 }} />
                         <PolarRadiusAxis angle={90} domain={[0, 5]} tick={{ fontSize: fs('radarDim') - 1 }} />
-                        <Radar name="Média" dataKey="media" stroke="hsl(214, 60%, 35%)" fill="hsl(214, 60%, 35%)" fillOpacity={0.3} />
+                        {comparativoSemestres ? semestresComparativo.map((semestre, index) => (
+                          <Radar key={semestre} name={semestre} dataKey={semestre} stroke={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} fill={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} fillOpacity={0.12} strokeWidth={2} />
+                        )) : <Radar name="Média" dataKey="media" stroke="hsl(214, 60%, 35%)" fill="hsl(214, 60%, 35%)" fillOpacity={0.3} />}
+                        {comparativoSemestres && <Legend wrapperStyle={{ fontSize: `${fs('radarDim')}px` }} />}
                         <Tooltip contentStyle={{ borderRadius: '8px', fontSize: '12px' }} />
                       </RadarChart>
                     </ResponsiveContainer>
@@ -1161,20 +1166,34 @@ const ResultadosSection = () => {
               <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><PieChartIcon className="w-4 h-4 text-primary" />Distribuição de Conceitos<ChartFontControl chartId="conceitoPie" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
               <CardContent>
                 <div className="h-[350px]">
-                  {colabConceitos.length > 0 ? (
+                  {(comparativoSemestres ? colabConceitosComparativo : colabConceitos).length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={colabConceitos} cx="50%" cy="50%" labelLine={true} outerRadius={110} innerRadius={60} dataKey="value"
-                          label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                          fontSize={fs('conceitoPie')}>
-                          {colabConceitos.map((entry, idx) => (<Cell key={idx} fill={getConceptColor(entry.name)} />))}
-                        </Pie>
-                        <Legend formatter={(value: string) => {
-                          const labels: Record<string, string> = { 'E': 'Excelente (4.7–5.0)', 'B': 'Bom (4.1–4.6)', 'AP': 'Atende Parcialmente (3.1–4.0)', 'RE': 'Regular (2.2–3.0)', 'MR': 'Muito Ruim (1.0–2.1)' };
-                          return labels[value] || value;
-                        }} wrapperStyle={{ fontSize: `${fs('conceitoPie')}px` }} />
-                        <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('conceitoPie')}px` }} />
-                      </PieChart>
+                      {comparativoSemestres ? (
+                        <BarChart data={colabConceitosComparativo} margin={{ top: 24, right: 20, left: 0, bottom: 5 }}>
+                          <XAxis dataKey="name" tick={{ fontSize: fs('conceitoPie') }} />
+                          <YAxis tick={{ fontSize: fs('conceitoPie') }} allowDecimals={false} />
+                          <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('conceitoPie')}px` }} />
+                          <Legend wrapperStyle={{ fontSize: `${fs('conceitoPie')}px` }} />
+                          {semestresComparativo.map((semestre, index) => (
+                            <Bar key={semestre} dataKey={semestre} name={semestre} fill={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} radius={[4, 4, 0, 0]} maxBarSize={42}>
+                              <LabelList dataKey={semestre} position="top" fontSize={fs('conceitoPie') - 1} />
+                            </Bar>
+                          ))}
+                        </BarChart>
+                      ) : (
+                        <PieChart>
+                          <Pie data={colabConceitos} cx="50%" cy="50%" labelLine={true} outerRadius={110} innerRadius={60} dataKey="value"
+                            label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                            fontSize={fs('conceitoPie')}>
+                            {colabConceitos.map((entry, idx) => (<Cell key={idx} fill={getConceptColor(entry.name)} />))}
+                          </Pie>
+                          <Legend formatter={(value: string) => {
+                            const labels: Record<string, string> = { 'E': 'Excelente (4.7–5.0)', 'B': 'Bom (4.1–4.6)', 'AP': 'Atende Parcialmente (3.1–4.0)', 'RE': 'Regular (2.2–3.0)', 'MR': 'Muito Ruim (1.0–2.1)' };
+                            return labels[value] || value;
+                          }} wrapperStyle={{ fontSize: `${fs('conceitoPie')}px` }} />
+                          <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('conceitoPie')}px` }} />
+                        </PieChart>
+                      )}
                     </ResponsiveContainer>
                   ) : <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>}
                 </div>
@@ -1186,14 +1205,19 @@ const ResultadosSection = () => {
             <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" />Média por Departamento<ChartFontControl chartId="mediaArea" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
               <CardContent>
-                <div className="h-[350px]">
+                <div style={{ height: Math.max(350, colabMediaDepartamento.length * (comparativoSemestres ? 72 : 45)) }}>
                   {colabMediaDepartamento.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={colabMediaDepartamento} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-                        <XAxis type="number" tick={{ fontSize: fs('mediaArea') }} domain={[0, 'auto']} />
+                      <BarChart data={colabMediaDepartamento} layout="vertical" margin={{ top: 5, right: comparativoSemestres ? 55 : 20, left: 10, bottom: 5 }}>
+                        <XAxis type="number" tick={{ fontSize: fs('mediaArea') }} domain={[0, 5]} />
                         <YAxis dataKey="name" type="category" tick={{ fontSize: fs('mediaArea') - 1 }} width={180} />
-                        <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('mediaArea')}px` }} labelFormatter={(_, payload) => payload[0]?.payload?.fullName ?? ''} formatter={(value: number) => [value.toFixed(2), 'Média']} />
-                        <Bar dataKey="media" radius={[0, 4, 4, 0]} label={renderHBarLabel}>{colabMediaDepartamento.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>
+                        <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('mediaArea')}px` }} labelFormatter={(_, payload) => payload[0]?.payload?.fullName ?? ''} formatter={(value: number) => [value == null ? '—' : Number(value).toFixed(2), 'Média']} />
+                        {comparativoSemestres && <Legend wrapperStyle={{ fontSize: `${fs('mediaArea')}px` }} />}
+                        {comparativoSemestres ? semestresComparativo.map((semestre, index) => (
+                          <Bar key={semestre} dataKey={semestre} name={semestre} fill={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} radius={[0, 4, 4, 0]} maxBarSize={18}>
+                            <LabelList dataKey={semestre} position="right" formatter={(value: number | null) => value == null ? '' : Number(value).toFixed(2)} fontSize={fs('mediaArea') - 1} />
+                          </Bar>
+                        )) : <Bar dataKey="media" radius={[0, 4, 4, 0]} label={renderHBarLabel}>{colabMediaDepartamento.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>}
                       </BarChart>
                     </ResponsiveContainer>
                   ) : <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>}
@@ -1205,17 +1229,28 @@ const ResultadosSection = () => {
               <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" />Distribuição de Respostas<ChartFontControl chartId="respostas" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
               <CardContent>
                 <div className="h-[350px]">
-                  {colabRespostas.length > 0 ? (
+                  {(comparativoSemestres ? colabRespostasComparativo : colabRespostas).length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={colabRespostas} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
+                      <BarChart data={comparativoSemestres ? colabRespostasComparativo : colabRespostas} margin={{ top: 24, right: 20, left: 0, bottom: 5 }}>
                         <XAxis dataKey="name" tick={{ fontSize: fs('respostas') }} />
                         <YAxis tick={{ fontSize: fs('respostas') }} />
                         <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('respostas')}px` }} />
-                        <Bar dataKey="value" name="Respostas" radius={[4, 4, 0, 0]} label={renderBarLabel}>
-                          {colabRespostas.map((entry, idx) => (
-                            <Cell key={idx} fill={RESPOSTA_COLORS[entry.name] || chartColors[idx % chartColors.length]} />
-                          ))}
-                        </Bar>
+                        {comparativoSemestres ? (
+                          <>
+                            <Legend wrapperStyle={{ fontSize: `${fs('respostas')}px` }} />
+                            {semestresComparativo.map((semestre, index) => (
+                              <Bar key={semestre} dataKey={semestre} name={semestre} fill={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} radius={[4, 4, 0, 0]} maxBarSize={36}>
+                                <LabelList dataKey={semestre} position="top" fontSize={fs('respostas') - 1} />
+                              </Bar>
+                            ))}
+                          </>
+                        ) : (
+                          <Bar dataKey="value" name="Respostas" radius={[4, 4, 0, 0]} label={renderBarLabel}>
+                            {colabRespostas.map((entry, idx) => (
+                              <Cell key={idx} fill={RESPOSTA_COLORS[entry.name] || chartColors[idx % chartColors.length]} />
+                            ))}
+                          </Bar>
+                        )}
                       </BarChart>
                     </ResponsiveContainer>
                   ) : <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>}
@@ -1233,8 +1268,13 @@ const ResultadosSection = () => {
                     <BarChart data={colabMediaDimensao} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                       <XAxis dataKey="name" tick={{ fontSize: fs('colabMediaDim') - 1 }} angle={-30} textAnchor="end" height={80} />
                       <YAxis tick={{ fontSize: fs('colabMediaDim') }} domain={[0, 5]} />
-                      <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('colabMediaDim')}px` }} formatter={(value: number) => [value.toFixed(2), 'Média']} />
-                      <Bar dataKey="media" radius={[4, 4, 0, 0]} label={renderBarLabel}>{colabMediaDimensao.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>
+                      <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('colabMediaDim')}px` }} formatter={(value: number) => [value == null ? '—' : Number(value).toFixed(2), 'Média']} />
+                      {comparativoSemestres && <Legend wrapperStyle={{ fontSize: `${fs('colabMediaDim')}px` }} />}
+                      {comparativoSemestres ? semestresComparativo.map((semestre, index) => (
+                        <Bar key={semestre} dataKey={semestre} name={semestre} fill={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} radius={[4, 4, 0, 0]} maxBarSize={30}>
+                          <LabelList dataKey={semestre} position="top" formatter={(value: number | null) => value == null ? '' : Number(value).toFixed(2)} fontSize={fs('colabMediaDim') - 1} />
+                        </Bar>
+                      )) : <Bar dataKey="media" radius={[4, 4, 0, 0]} label={renderBarLabel}>{colabMediaDimensao.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>}
                     </BarChart>
                   </ResponsiveContainer>
                 ) : <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>}

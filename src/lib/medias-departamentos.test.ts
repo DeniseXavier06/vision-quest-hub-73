@@ -25,4 +25,14 @@ describe('médias por departamentos', () => {
       { fullName: 'REITORIA', name: 'REITORIA', media: 4 },
     ]);
   });
+  it('mantém os departamentos unificados e separa as médias dos semestres', () => {
+    const dados = mediasDepartamentos([
+      linha({ semestre: '2024.2', curso: 'GERÊNCIA ACADÊMICA - GAC', area: 'Gestão', media: 3 }),
+      linha({ semestre: '2025.2', curso: 'GERÊNCIA ACADÊMICA', area: 'Gestão', media: 5 }),
+    ], ['2024.2', '2025.2', '2026.2']);
+    expect(dados).toEqual([{
+      fullName: 'GERÊNCIA ACADÊMICA', name: 'GERÊNCIA ACADÊMICA', media: 4,
+      '2024.2': 3, '2025.2': 5, '2026.2': null,
+    }]);
+  });
 });
