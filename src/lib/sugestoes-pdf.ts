@@ -6,14 +6,14 @@ import type { SugestaoExportavel } from './sugestoes-exportacao';
 const ROTULOS = { positivo: 'Positivo', negativo: 'Negativo', neutro: 'Neutro' } as const;
 
 /** Gera todas as sugestões do recorte, com paginação e quebra de textos longos. */
-export function criarPdfSugestoes(rows: SugestaoExportavel[], filtros: string[]) {
+export function criarPdfSugestoes(rows: SugestaoExportavel[], filtros: string[], publico: 'discentes' | 'colaboradores' = 'discentes') {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   const margem = 12;
   const largura = doc.internal.pageSize.getWidth();
   const altura = doc.internal.pageSize.getHeight();
   let y = 18;
   doc.setFontSize(17);
-  doc.text('CPA UniRios - Sugestões dos discentes', margem, y);
+  doc.text(`CPA UniRios - Sugestões dos ${publico}`, margem, y);
   y += 8;
   doc.setFontSize(9);
   const descricao = doc.splitTextToSize(filtros.join(' | '), largura - margem * 2);
@@ -36,7 +36,7 @@ export function criarPdfSugestoes(rows: SugestaoExportavel[], filtros: string[])
   autoTable(doc, {
     startY: y,
     margin: { left: margem, right: margem, top: 16, bottom: 16 },
-    head: [['Semestre', 'Curso', 'Dimensão', 'Área', 'Sentimento', 'Sugestão e questão']],
+    head: [['Semestre', publico === 'colaboradores' ? 'Departamento' : 'Curso', 'Dimensão', 'Área', 'Sentimento', 'Sugestão e questão']],
     body: rows.map(r => [
       r.semestre,
       r.nome_curso,
@@ -58,7 +58,7 @@ export function criarPdfSugestoes(rows: SugestaoExportavel[], filtros: string[])
   for (let i = 1; i <= paginas; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
-    doc.text(`CPA UniRios | Sugestões dos discentes | Página ${i} de ${paginas}`, largura - margem, altura - 7, { align: 'right' });
+    doc.text(`CPA UniRios | Sugestões dos ${publico} | Página ${i} de ${paginas}`, largura - margem, altura - 7, { align: 'right' });
   }
   return doc;
 }

@@ -120,7 +120,13 @@ export function SugestoesDiscentes({ perfil = 'aluno', semestres, cursosDisponiv
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">{visiveis.length} sugestões</p>
-          {perfil === 'aluno' && <ExportarSugestoesPdf rows={visiveis} filtros={filtrosSugestoesDescritos({ ...filtrosAtuais, sentimento: sent }, semestres)} />}
+          {(perfil === 'aluno' || perfil === 'colaborador') && <ExportarSugestoesPdf
+            rows={visiveis}
+            publico={perfil === 'colaborador' ? 'colaboradores' : 'discentes'}
+            filtros={filtrosSugestoesDescritos({ ...filtrosAtuais, sentimento: sent }, semestres)
+              .filter(f => perfil !== 'colaborador' || !/^(Nível|Professor|Disciplina):/.test(f))
+              .map(f => perfil === 'colaborador' ? f.replace(/^Curso:/, 'Departamento:') : f)}
+          />}
         </div>
         <ul className="space-y-3">{visiveis.slice(0, limite).map(s => <li key={s.id} className="rounded-md border border-l-4 border-l-primary p-4">
           <div className="flex items-start justify-between gap-3"><p className="leading-6">“{s.sugestao}”</p>{(() => { const k = classificarSentimento(s.sugestao); return <Badge variant="outline" className={COR[k]}>{ROT[k]}</Badge>; })()}</div>

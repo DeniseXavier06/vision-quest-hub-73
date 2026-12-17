@@ -7,10 +7,11 @@ import type { SugestaoExportavel } from '@/lib/sugestoes-exportacao';
 interface Props {
   rows: SugestaoExportavel[];
   filtros: string[];
+  publico?: 'discentes' | 'colaboradores';
 }
 
 /** Gera primeiro e baixa em outro clique para não perder a ativação do navegador. */
-export function ExportarSugestoesPdf({ rows, filtros }: Props) {
+export function ExportarSugestoesPdf({ rows, filtros, publico = 'discentes' }: Props) {
   const { toast } = useToast();
   const [gerando, setGerando] = useState(false);
   const [pronto, setPronto] = useState<{ blob: Blob; rows: SugestaoExportavel[] } | null>(null);
@@ -19,7 +20,7 @@ export function ExportarSugestoesPdf({ rows, filtros }: Props) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sugestoes-discentes-${new Date().toISOString().slice(0, 10)}.pdf`;
+    a.download = `sugestoes-${publico}-${new Date().toISOString().slice(0, 10)}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -34,7 +35,7 @@ export function ExportarSugestoesPdf({ rows, filtros }: Props) {
     setGerando(true);
     try {
       const { criarPdfSugestoes } = await import('@/lib/sugestoes-pdf');
-      const doc = criarPdfSugestoes(rows, filtros);
+      const doc = criarPdfSugestoes(rows, filtros, publico);
       setPronto({ blob: doc.output('blob'), rows });
       toast({ title: 'PDF pronto', description: `Clique em Baixar PDF para salvar as ${rows.length} sugestões filtradas.` });
     } catch {
