@@ -81,7 +81,8 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
               ? <>{!semDetalhe && <th scope="col" className="border p-2">{rotuloDetalhe}</th>}<th scope="col" className="border p-2">Dimensão avaliada</th></>
               : <><th scope="col" className="border p-2">Área</th><th scope="col" className="border p-2">Dimensão</th></>}
             {matriz.colunas.map(c => <th scope="col" key={c} className="h-48 border p-2 align-bottom"><span className="inline-block whitespace-nowrap uppercase [writing-mode:vertical-rl] rotate-180">{c}</span></th>)}
-            {(mediaLinha || !dimensaoPrimeiro) && <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">{porQuestao && dimensaoPrimeiro ? 'MÉDIA DA QUESTÃO' : 'MÉDIA DAS ÁREAS'}</span></th>}
+            {(mediaLinha || !dimensaoPrimeiro || porQuestao) && <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">{porQuestao && dimensaoPrimeiro ? 'MÉDIA DA QUESTÃO' : 'MÉDIA DAS ÁREAS'}</span></th>}
+            {porQuestao && dimensaoPrimeiro && <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">CONCEITO DA QUESTÃO</span></th>}
             <th scope="col" className="border bg-secondary p-2 text-secondary-foreground"><span className="inline-block whitespace-nowrap [writing-mode:vertical-rl] rotate-180">MÉDIA DA DIMENSÃO</span></th>
           </tr></thead>
           <tbody>{linhasTabela.map(({ d, a, inicioDimensao, inicioArea, tamanhoDimensao, tamanhoArea }) => <tr key={JSON.stringify([d.dimensao, a.area])} className={inicioDimensao ? 'border-t-2 border-t-foreground' : ''}>
@@ -89,16 +90,17 @@ export function MatrizResultados({ rows, publico }: { rows: LinhaResultado[]; pu
               ? <>{!semDetalhe && (!agruparAreas || inicioArea) && <th scope={agruparAreas ? 'rowgroup' : 'row'} rowSpan={agruparAreas ? tamanhoArea : 1} className="min-w-36 border p-2 text-left font-normal">{nomeArea(a.area)}</th>}{inicioDimensao && <th scope="rowgroup" rowSpan={tamanhoDimensao} className="min-w-36 border bg-muted p-2 text-center"><button type="button" className="inline-flex items-center justify-center gap-1 font-semibold underline decoration-muted-foreground/40 underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-expanded={dimensaoAtiva === d.dimensao} aria-label={`${dimensaoAtiva === d.dimensao ? 'Ocultar' : 'Mostrar'} questões de ${d.dimensao}`} onClick={() => setDimensaoAberta(atual => atual === d.dimensao ? null : d.dimensao)}>{d.dimensao}{dimensaoAtiva === d.dimensao ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}</button></th>}</>
               : <><th scope="row" className="min-w-36 border p-2 text-left font-normal">{a.area}</th>{inicioDimensao && <th scope="rowgroup" rowSpan={tamanhoDimensao} className="min-w-36 border bg-muted p-2 text-center">{d.dimensao}</th>}</>}
             {a.porColuna.map((v, j) => <td key={matriz.colunas[j]} className="border px-2 py-1 text-center font-semibold">{valor(v)}</td>)}
-            {(mediaLinha || !dimensaoPrimeiro) && <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>}
+            {(mediaLinha || !dimensaoPrimeiro || porQuestao) && <td className="border bg-muted px-2 py-1 text-center font-semibold">{valor(a.media)}</td>}
+            {porQuestao && dimensaoPrimeiro && <td className="border bg-muted px-2 py-1 text-center font-semibold">{a.media == null ? '–' : <ConceitoResultado valor={conceito(a.media)} />}</td>}
             {inicioDimensao && <td rowSpan={tamanhoDimensao} className="border bg-secondary p-2 text-center font-bold">{valor(d.media)}</td>}
           </tr>)}
           <tr className="bg-secondary font-bold"><th colSpan={semDetalhe ? 1 : 2} className="border p-2 text-right">MÉDIA</th>
             {matriz.mediasColunas.map((v, j) => <td key={matriz.colunas[j]} className="border p-2 text-center">{valor(v)}</td>)}
-            <td colSpan={mediaLinha || !dimensaoPrimeiro ? 2 : 1} className="border p-2 text-center">{valor(matriz.mediaGeral)}</td>
+            <td colSpan={(mediaLinha || !dimensaoPrimeiro || porQuestao ? 2 : 1) + (porQuestao && dimensaoPrimeiro ? 1 : 0)} className="border p-2 text-center">{valor(matriz.mediaGeral)}</td>
           </tr>
           <tr className="bg-secondary font-bold"><th colSpan={semDetalhe ? 1 : 2} className="border p-2 text-right">CONCEITO</th>
             {matriz.mediasColunas.map((v, j) => <td key={matriz.colunas[j]} className="border p-2 text-center">{v == null ? '–' : <ConceitoResultado valor={abreviacoes[conceito(v)]} />}</td>)}
-            <td colSpan={mediaLinha || !dimensaoPrimeiro ? 2 : 1} className="border p-2 text-center">{matriz.mediaGeral == null ? '–' : <ConceitoResultado valor={abreviacoes[conceito(matriz.mediaGeral)]} />}</td>
+            <td colSpan={(mediaLinha || !dimensaoPrimeiro || porQuestao ? 2 : 1) + (porQuestao && dimensaoPrimeiro ? 1 : 0)} className="border p-2 text-center">{matriz.mediaGeral == null ? '–' : <ConceitoResultado valor={abreviacoes[conceito(matriz.mediaGeral)]} />}</td>
           </tr></tbody>
         </table>
       </div>}
