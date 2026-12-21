@@ -5,8 +5,8 @@ import { chavesColaborador } from './matriz-resultados';
 import { analiseDivulgacao, dadosDivulgacao, ROTULO_PUBLICO, type PublicoDivulgacao } from './divulgacao-resultados';
 
 type Cor = [number, number, number];
-const SIGLAS: Record<string, string> = { Excelente: 'E', Bom: 'B', 'Atende Parcialmente': 'AP', Regular: 'RE', 'Muito Ruim': 'MR' };
-const CORES: Record<string, Cor> = { E: [20, 130, 190], B: [46, 125, 50], AP: [200, 140, 0], RE: [200, 140, 0], MR: [220, 0, 0] };
+export const SIGLAS: Record<string, string> = { Excelente: 'E', Bom: 'B', 'Atende Parcialmente': 'AP', Regular: 'RE', 'Muito Ruim': 'MR' };
+export const CORES: Record<string, Cor> = { E: [20, 130, 190], B: [46, 125, 50], AP: [200, 140, 0], RE: [200, 140, 0], MR: [220, 0, 0] };
 const fmt = (n: number | null) => n == null ? '–' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sigla = (n: number | null) => n == null ? '–' : SIGLAS[conceito(n)] ?? '–';
 const cor = (n: number | null): Cor => (n == null ? [0, 0, 0] : CORES[sigla(n)] ?? [0, 0, 0]);

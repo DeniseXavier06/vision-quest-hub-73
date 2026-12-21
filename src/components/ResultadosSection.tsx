@@ -35,6 +35,7 @@ import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { MatrizResultados } from '@/components/MatrizResultados';
 import { camposAvaliados } from '@/lib/campos-avaliados';
 import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
+import { ExportarRelatorioFeedback } from '@/components/ExportarRelatorioFeedback';
 import { mediasDepartamentos } from '@/lib/medias-departamentos';
 import { departamentoSemSigla } from '@/lib/departamentos';
 import { conceitosPorSemestre, mediasPorSemestre, respostasPorSemestre } from '@/lib/colaborador-comparativo';
@@ -436,20 +437,21 @@ const ResultadosSection = () => {
     return { semestres, niveis, cursos, dimensoes, areas };
   }, [scopedData]);
 
-  const filtered = useMemo(() => {
-    return scopedData.filter((r) => {
-      if (filterSemestre !== 'all' && r.semestre !== filterSemestre) return false;
-      if (filterNivel !== 'all' && r.nivel !== filterNivel) return false;
-      if (filterCurso !== 'all' && r.curso !== filterCurso) return false;
-      if (filterDimensao !== 'all' && r.dimensao !== filterDimensao) return false;
-      if (filterArea !== 'all' && r.area !== filterArea) return false;
-      if (searchTerm) {
-        const term = searchTerm.toLowerCase();
-        if (!r.textoQuestao.toLowerCase().includes(term) && !r.curso.toLowerCase().includes(term) && !r.dimensao.toLowerCase().includes(term) && !r.area.toLowerCase().includes(term)) return false;
-      }
-      return true;
-    });
-  }, [scopedData, filterSemestre, filterNivel, filterCurso, filterDimensao, filterArea, searchTerm]);
+  const filtrar = useCallback((semestre: string) => scopedData.filter((r) => {
+    if (semestre !== 'all' && r.semestre !== semestre) return false;
+    if (filterNivel !== 'all' && r.nivel !== filterNivel) return false;
+    if (filterCurso !== 'all' && r.curso !== filterCurso) return false;
+    if (filterDimensao !== 'all' && r.dimensao !== filterDimensao) return false;
+    if (filterArea !== 'all' && r.area !== filterArea) return false;
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      if (!r.textoQuestao.toLowerCase().includes(term) && !r.curso.toLowerCase().includes(term) && !r.dimensao.toLowerCase().includes(term) && !r.area.toLowerCase().includes(term)) return false;
+    }
+    return true;
+  }), [scopedData, filterNivel, filterCurso, filterDimensao, filterArea, searchTerm]);
+  const filtered = useMemo(() => filtrar(filterSemestre), [filtrar, filterSemestre]);
+  /** Mesmos filtros sem o de semestre: base do comparativo do relatório de feedback. */
+  const filtradoSemSemestre = useMemo(() => filterSemestre === 'all' ? filtered : filtrar('all'), [filtrar, filtered, filterSemestre]);
 
   const stats = useMemo(() => ({
     total: filtered.length,
@@ -1050,6 +1052,18 @@ const ResultadosSection = () => {
           ]}
           campos={['curso', 'dimensao', 'area']}
           rotuloCurso="Departamento"
+        />}
+        {grupo === 'colaborador' && <ExportarRelatorioFeedback
+          rows={filtered}
+          comparacao={filtradoSemSemestre}
+          filtros={[
+            `Semestre: ${filterSemestre === 'all' ? 'Todos' : filterSemestre}`,
+            `Nível: ${filterNivel === 'all' ? 'Todos' : filterNivel}`,
+            `Departamento: ${filterCurso === 'all' ? 'Todos' : filterCurso}`,
+            `Dimensão: ${filterDimensao === 'all' ? 'Todas' : filterDimensao}`,
+            `Área: ${filterArea === 'all' ? 'Todas' : filterArea}`,
+            ...(searchTerm ? [`Pesquisa: ${searchTerm}`] : []),
+          ]}
         />}
       </div>
 
