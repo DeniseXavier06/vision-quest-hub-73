@@ -755,6 +755,16 @@ const ResultadosSection = () => {
     () => mediasPorSemestre(colabData, semestresComparativo, (row) => row.dimensao),
     [colabData, semestresComparativo],
   );
+  const [dimensaoGrafico, setDimensaoGrafico] = useState<string | null>(null);
+  const questoesDimensaoGrafico = useMemo(() => mediasPorSemestre(
+    colabData.filter(row => row.dimensao.trim() === dimensaoGrafico),
+    semestresComparativo,
+    row => row.textoQuestao,
+  ), [colabData, dimensaoGrafico, semestresComparativo]);
+  const abrirQuestoesDimensao = (data: any) => {
+    const nome = data?.fullName ?? data?.payload?.fullName;
+    if (nome) setDimensaoGrafico(nome);
+  };
 
   const colabConceitos = useMemo(() => {
     const map = new Map<string, number>();
@@ -1278,6 +1288,7 @@ const ResultadosSection = () => {
           <Card>
             <CardHeader className="pb-3"><CardTitle className="text-base font-heading flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" />Média por Dimensão (Colaboradores)<ChartFontControl chartId="colabMediaDim" sizes={chartFontSizes} onChange={updateFontSize} /></CardTitle></CardHeader>
             <CardContent>
+              <p className="mb-3 text-sm text-muted-foreground">Clique em uma barra ou escolha a dimensão abaixo para ver suas questões e médias conforme os filtros.</p>
               <div className="h-[300px]">
                 {colabMediaDimensao.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
@@ -1287,13 +1298,16 @@ const ResultadosSection = () => {
                       <Tooltip contentStyle={{ borderRadius: '8px', fontSize: `${fs('colabMediaDim')}px` }} formatter={(value: number) => [value == null ? '—' : Number(value).toFixed(2), 'Média']} />
                       {comparativoSemestres && <Legend wrapperStyle={{ fontSize: `${fs('colabMediaDim')}px` }} />}
                       {comparativoSemestres ? semestresComparativo.map((semestre, index) => (
-                        <Bar key={semestre} dataKey={semestre} name={semestre} fill={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} radius={[4, 4, 0, 0]} maxBarSize={30}>
+                        <Bar key={semestre} dataKey={semestre} name={semestre} fill={CORES_SEMESTRE[index % CORES_SEMESTRE.length]} radius={[4, 4, 0, 0]} maxBarSize={30} cursor="pointer" onClick={abrirQuestoesDimensao}>
                           <LabelList dataKey={semestre} position="top" formatter={(value: number | null) => value == null ? '' : Number(value).toFixed(2)} fontSize={fs('colabMediaDim') - 1} />
                         </Bar>
-                      )) : <Bar dataKey="media" radius={[4, 4, 0, 0]} label={renderBarLabel}>{colabMediaDimensao.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>}
+                      )) : <Bar dataKey="media" radius={[4, 4, 0, 0]} label={renderBarLabel} cursor="pointer" onClick={abrirQuestoesDimensao}>{colabMediaDimensao.map((entry, idx) => (<Cell key={idx} fill={getMediaColor(entry.media)} />))}</Bar>}
                     </BarChart>
                   </ResponsiveContainer>
                 ) : <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Sem dados</div>}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Questões por dimensão">
+                {colabMediaDimensao.map(item => <Button key={item.fullName} variant="outline" size="sm" className="h-auto whitespace-normal text-left" onClick={() => setDimensaoGrafico(item.fullName)} aria-label={`Ver questões de ${item.fullName}`}>{item.fullName}</Button>)}
               </div>
             </CardContent>
           </Card>
@@ -1307,6 +1321,22 @@ const ResultadosSection = () => {
       </>)}
 
       {dialogSugestoes}
+      <Dialog open={dimensaoGrafico !== null} onOpenChange={open => { if (!open) setDimensaoGrafico(null); }}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Questões — {dimensaoGrafico}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Resultados dos colaboradores conforme os filtros selecionados. {comparativoSemestres ? 'As médias de cada semestre aparecem separadamente.' : ''}</p>
+          <Table>
+            <TableHeader><TableRow><TableHead>Questão</TableHead>{semestresComparativo.map(semestre => <TableHead key={semestre}>{semestre}</TableHead>)}<TableHead>Média da questão</TableHead><TableHead>Conceito</TableHead></TableRow></TableHeader>
+            <TableBody>{questoesDimensaoGrafico.map(item => <TableRow key={item.fullName}>
+              <TableCell className="min-w-64 whitespace-normal">{item.fullName}</TableCell>
+              {semestresComparativo.map(semestre => <TableCell key={semestre}>{item[semestre] == null ? '–' : <MediaConceito valor={Number(item[semestre]).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} conceito={conceitoCPA(Number(item[semestre]))} />}</TableCell>)}
+              <TableCell><MediaConceito valor={item.media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} conceito={conceitoCPA(item.media)} /></TableCell>
+              <TableCell><ConceitoResultado valor={conceitoCPA(item.media)} /></TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
+          {!questoesDimensaoGrafico.length && <p className="text-sm text-muted-foreground">Sem questões para os filtros selecionados.</p>}
+        </DialogContent>
+      </Dialog>
       {/* Import Dialog */}
       <Dialog open={showImportDialog} onOpenChange={(open) => { if (!open) resetImportState(); }}>
         <DialogContent>
