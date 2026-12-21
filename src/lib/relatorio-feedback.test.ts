@@ -41,3 +41,29 @@ describe('relatorioFeedback', () => {
     expect(t.eixos[0].dimensoes[0]).toMatchObject({ media: 4.6, variacao: 0.1 });
   });
 });
+
+describe.each(['discentes', 'docentes'] as const)('feedback acadêmico de %s', publico => {
+  const base = [
+    linha('2024.2', 'Políticas Acadêmicas', 'Atendimento', 'Direito', 4.1, 'Atendimento ao estudante'),
+    linha('2025.2', 'Políticas Acadêmicas', 'Atendimento', 'Direito', 3.9, 'Atendimento ao estudante'),
+    linha('2025.2', 'Políticas Acadêmicas', 'Atendimento', 'Direito', 4.5, 'Acesso aos serviços'),
+    linha('2025.2', 'Políticas Acadêmicas', 'Ensino', 'Direito', 4.6, 'Qualidade do ensino'),
+    linha('2025.2', 'Políticas Acadêmicas', 'Atendimento', 'Nutrição', 2.5, 'Atendimento ao estudante'),
+  ];
+  const filtradas = base.filter(r => r.curso === 'Direito');
+  it('mantém curso e semestre do filtro, e agrupa eixo e área sem a regra de departamentos', () => {
+    const r = relatorioFeedback(filtradas.filter(r => r.semestre === '2025.2'), filtradas, publico);
+    expect(r).toMatchObject({ publico, semestre: '2025.2', anterior: '2024.2', departamentos: ['Direito'], mediaGeral: 4.4 });
+    expect(r.eixos.map(e => e.eixo)).toEqual(['Políticas Acadêmicas']);
+    expect(r.eixos[0].dimensoes.map(d => d.dimensao)).toEqual(['Atendimento', 'Ensino']);
+    expect(r.eixos[0].dimensoes[0]).toMatchObject({ media: 4.2, anterior: 4.1, variacao: 0.1 });
+  });
+  it('inclui todas as questões com média, mas recomenda prioridade somente abaixo de 4,10', () => {
+    const r = relatorioFeedback(filtradas.filter(r => r.semestre === '2025.2'), filtradas, publico);
+    const d = r.eixos[0].dimensoes[0];
+    expect(d.todasQuestoes).toEqual([{ questao: 'Atendimento ao estudante', media: 3.9 }, { questao: 'Acesso aos serviços', media: 4.5 }]);
+    expect(d.questoes).toEqual([{ questao: 'Atendimento ao estudante', media: 3.9 }]);
+    expect(analiseDimensao(d, r).paragrafos.join(' ')).toContain(`percepção dos ${publico} na área Atendimento`);
+    expect(analiseGeral(r).join(' ')).not.toMatch(/colaborador|departamento/i);
+  });
+});

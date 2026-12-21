@@ -17,6 +17,7 @@ import { selecionarAvaliacoesProfessor } from '@/lib/avaliacao-professor';
 import { expandirResultados, type ResultadosCompactos } from '@/lib/resultados-compactos';
 import { ExportarQuestoesAcoes } from '@/components/ExportarQuestoesAcoes';
 import { filtrarResultados } from '@/lib/resultados-discentes-exportacao';
+import { ExportarRelatorioFeedback } from '@/components/ExportarRelatorioFeedback';
 import { ExportarResultadosPdf } from '@/components/ExportarResultadosPdf';
 import { ResultadoPorProfessor } from '@/components/ResultadoPorProfessor';
 import { ehAreaCoordenador } from '@/lib/resultado-coordenador';
@@ -165,6 +166,11 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
     campos: Object.fromEntries(Object.entries({ nivel, curso, dimensao, area, professor, disciplina }).map(([k, v]) => [k, v === TODOS ? '' : v])),
   }), [rows, nivel, semestresSel, curso, dimensao, area, professor, disciplina]);
 
+  const comparacaoFeedback = useMemo(() => filtrarResultados(rows, {
+    semestres: [],
+    campos: Object.fromEntries(Object.entries({ nivel, curso, dimensao, area, professor, disciplina }).map(([k, v]) => [k, v === TODOS ? '' : v])),
+  }), [rows, nivel, curso, dimensao, area, professor, disciplina]);
+
   const comparativo = semestresAtivos.length > 1;
 
   // Gráfico agrupado: eixo X = grupo; uma barra por semestre quando comparativo.
@@ -311,6 +317,14 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
             ] : []),
           ]}
         />}
+        {!isMisto && <ExportarRelatorioFeedback rows={filtrado} comparacao={comparacaoFeedback} publico={isDisc ? 'discentes' : 'docentes'} filtros={[
+          `Semestres: ${semestresAtivos.join(', ')}`,
+          `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
+          `Curso: ${curso === TODOS ? 'Todos' : curso}`,
+          `Eixo / Dimensão: ${dimensao === TODOS ? 'Todos' : dimensao}`,
+          `Área: ${area === TODOS ? 'Todas' : area}`,
+          ...(!isDisc ? [`Professor: ${professor === TODOS ? 'Todos' : professor}`, `Disciplina: ${disciplina === TODOS ? 'Todas' : disciplina}`] : []),
+        ]} />}
         {isMisto && gerencia && <ResultadoPorProfessor rows={filtrado} filtros={[
           `Semestres: ${semestresAtivos.join(', ')}`,
           `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,

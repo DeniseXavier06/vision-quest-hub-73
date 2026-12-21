@@ -1,11 +1,13 @@
-import { conceito, mediaQuestoes, percFavoravel, type LinhaResultado } from './medidas';
+import { conceito, mediaHierarquica, mediaQuestoes, percFavoravel, type LinhaResultado } from './medidas';
 import { chavesColaborador } from './matriz-resultados';
 import { LIMITE_PLANO_ACAO } from './divulgacao-resultados';
 
+export type PublicoFeedback = 'colaborador' | 'discentes' | 'docentes';
 export interface MediaFeedback { nome: string; media: number; anterior: number | null }
 export interface DimensaoFeedback {
   dimensao: string; media: number; conceito: string; anterior: number | null; variacao: number | null;
   departamentos: MediaFeedback[];
+  todasQuestoes: { questao: string; media: number }[];
   /** Questões da dimensão abaixo de 4,10, da menor para a maior. */
   questoes: { questao: string; media: number }[];
 }
@@ -22,37 +24,42 @@ export const nomeEixo = (eixo: string) => eixo.replace(/^eixo\s*(\d+\s*)?[-–:]
 
 /** Dados do Relatório de Autoavaliação – Feedback (Colaborador): o semestre mais recente do recorte, comparado ao
  * semestre anterior de `comparacao` (os mesmos filtros sem o de semestre). O eixo vem do próprio dado, pela regra do quadro. */
-export function relatorioFeedback(rows: LinhaResultado[], comparacao: LinhaResultado[] = rows) {
+export function relatorioFeedback(rows: LinhaResultado[], comparacao: LinhaResultado[] = rows, publico: PublicoFeedback = 'colaborador') {
   const validas = rows.filter(r => r.media > 0);
   const base = comparacao.filter(r => r.media > 0);
   const semestre = [...new Set(validas.map(r => r.semestre))].sort().pop() ?? '';
   const anterior = [...new Set(base.map(r => r.semestre))].filter(s => s < semestre).sort().pop() ?? null;
-  const { coluna, linha } = chavesColaborador([...base, ...validas.filter(r => !base.includes(r))]);
-  const eixoDe = (r: LinhaResultado) => linha(r).trim() || SEM_EIXO;
+  const colaborador = publico === 'colaborador';
+  const chaves = chavesColaborador([...base, ...validas.filter(r => !base.includes(r))]);
+  const coluna = colaborador ? chaves.coluna : (r: LinhaResultado) => r.curso.trim() || 'Curso não informado';
+  const eixoDe = (r: LinhaResultado) => (colaborador ? chaves.linha(r) : r.dimensao).trim() || SEM_EIXO;
+  const dimensaoDe = (r: LinhaResultado) => (colaborador ? r.dimensao : r.area).trim() || (colaborador ? 'Dimensão não informada' : 'Área não informada');
+  const calcular = colaborador ? mediaQuestoes : mediaHierarquica;
   const atual = validas.filter(r => r.semestre === semestre);
   const antes = anterior ? base.filter(r => r.semestre === anterior) : [];
   const departamentos = [...new Set(atual.map(coluna))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const media = (l: LinhaResultado[]) => l.length ? mediaQuestoes(l) : null;
+  const media = (l: LinhaResultado[]) => l.length ? calcular(l) : null;
   const porDepartamento = (a: LinhaResultado[], b: LinhaResultado[]): MediaFeedback[] => departamentos
     .map(nome => ({ nome, media: media(a.filter(r => coluna(r) === nome)), anterior: media(b.filter(r => coluna(r) === nome)) }))
     .filter((d): d is MediaFeedback => d.media != null);
 
   const eixos: EixoFeedback[] = [...new Set(atual.map(eixoDe))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(eixo => {
     const doEixo = atual.filter(r => eixoDe(r) === eixo), eixoAntes = antes.filter(r => eixoDe(r) === eixo);
-    const dimensoes: DimensaoFeedback[] = [...new Set(doEixo.map(r => r.dimensao.trim()))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(dimensao => {
-      const a = doEixo.filter(r => r.dimensao.trim() === dimensao), b = eixoAntes.filter(r => r.dimensao.trim() === dimensao);
-      const m = mediaQuestoes(a), ant = media(b);
-      const questoes = [...new Set(a.map(r => r.textoQuestao))]
+    const dimensoes: DimensaoFeedback[] = [...new Set(doEixo.map(dimensaoDe))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(dimensao => {
+      const a = doEixo.filter(r => dimensaoDe(r) === dimensao), b = eixoAntes.filter(r => dimensaoDe(r) === dimensao);
+      const m = calcular(a), ant = media(b);
+      const todasQuestoes = [...new Set(a.map(r => r.textoQuestao))]
         .map(questao => ({ questao, media: mediaQuestoes(a.filter(r => r.textoQuestao === questao)) }))
-        .filter(q => q.media < LIMITE_PLANO_ACAO).sort((x, y) => x.media - y.media || x.questao.localeCompare(y.questao));
-      return { dimensao, media: m, conceito: conceito(m), anterior: ant, variacao: variacaoDe(m, ant), departamentos: porDepartamento(a, b), questoes };
+        .sort((x, y) => x.media - y.media || x.questao.localeCompare(y.questao));
+      const questoes = todasQuestoes.filter(q => q.media < LIMITE_PLANO_ACAO);
+      return { todasQuestoes, dimensao, media: m, conceito: conceito(m), anterior: ant, variacao: variacaoDe(m, ant), departamentos: porDepartamento(a, b), questoes };
     });
-    const m = mediaQuestoes(doEixo), ant = media(eixoAntes);
+    const m = calcular(doEixo), ant = media(eixoAntes);
     return { eixo, media: m, conceito: conceito(m), anterior: ant, variacao: variacaoDe(m, ant), dimensoes, departamentos: porDepartamento(doEixo, eixoAntes) };
   });
   const mediaGeral = media(atual), mediaAnterior = media(antes);
   return {
-    semestre, anterior, departamentos, eixos,
+    publico, semestre, anterior, departamentos, eixos,
     mediaGeral, conceitoGeral: mediaGeral == null ? '--' : conceito(mediaGeral),
     mediaAnterior, variacao: mediaGeral == null ? null : variacaoDe(mediaGeral, mediaAnterior),
     favoravel: percFavoravel(atual),
@@ -94,7 +101,7 @@ export function analiseDimensao(d: DimensaoFeedback, r: RelatorioFeedback): Text
   if (deps.length > 1 && melhor.media >= LIMITE_PLANO_ACAO) recomendacoes.push(`Compartilhar as boas práticas de ${melhor.nome}, utilizando-a como referência para os demais departamentos.`);
   recomendacoes.push('Divulgar os resultados às equipes e manter o acompanhamento semestral da dimensão.');
   return {
-    paragrafos, recomendacoes,
+    paragrafos: paragrafos.map(t => linguagemFeedback(t, r)), recomendacoes: recomendacoes.map(t => linguagemFeedback(t, r)),
     planoAcao: d.media < LIMITE_PLANO_ACAO ? `a dimensão ficou abaixo de ${fmtMedia(LIMITE_PLANO_ACAO)} e exige plano de ação institucional${abaixo.length ? `, com atenção a ${lista(abaixo.map(comMedia))}` : ''}.`
       : abaixo.length ? `${lista(abaixo.map(comMedia))} — ${abaixo.length === 1 ? 'demanda' : 'demandam'} atenção por ${abaixo.length === 1 ? 'ficar' : 'ficarem'} abaixo de ${fmtMedia(LIMITE_PLANO_ACAO)}.` : undefined,
   };
@@ -118,7 +125,7 @@ export function analiseEixo(e: EixoFeedback, r: RelatorioFeedback): TextoFeedbac
   if (e.variacao != null && e.variacao < 0) recomendacoes.push('Acompanhar as dimensões que recuaram para reverter a tendência de queda no próximo ciclo.');
   if (deps.length > 1) recomendacoes.push(`Valorizar e replicar as práticas de ${deps[0].nome}, departamento com melhor desempenho no eixo.`);
   recomendacoes.push('Reforçar a comunicação dos resultados e o alinhamento entre os departamentos.');
-  return { paragrafos, recomendacoes };
+  return { paragrafos: paragrafos.map(t => linguagemFeedback(t, r)), recomendacoes: recomendacoes.map(t => linguagemFeedback(t, r)) };
 }
 
 /** Análise geral: fechamento do relatório com maior e menor dimensão e o que exige plano de ação. */
@@ -140,5 +147,16 @@ export function analiseGeral(r: RelatorioFeedback): string[] {
     ? `A média geral manteve-se estável em relação a ${r.anterior} (${fmtMedia(r.mediaAnterior)}).`
     : `Em relação a ${r.anterior} (${fmtMedia(r.mediaAnterior)}), a média geral teve ${r.variacao < 0 ? 'queda' : 'aumento'} de ${fmtMedia(Math.abs(r.variacao))}.`);
   textos.push(`A média geral dos “Colaboradores avaliando a Instituição” em ${r.semestre} foi de ${fmtMedia(r.mediaGeral)}, o que corresponde ao conceito “${r.conceitoGeral.toUpperCase()}”, com ${r.favoravel.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% de respostas favoráveis.`);
-  return textos;
+  return textos.map(t => linguagemFeedback(t, r));
+}
+
+/** Vocabulário de cada público, mantendo a análise numérica compartilhada. */
+export function linguagemFeedback(texto: string, r: RelatorioFeedback): string {
+  if (r.publico === 'colaborador') return texto;
+  return texto.replace(/Colaboradores/g, r.publico === 'discentes' ? 'Discentes' : 'Docentes')
+    .replace(/colaboradores/g, r.publico === 'discentes' ? 'discentes' : 'docentes')
+    .replace(/departamentos/g, 'cursos').replace(/departamento/g, 'curso')
+    .replace(/dimensões/g, 'áreas').replace(/dimensão/g, 'área')
+    .replace(/às equipes/g, 'à comunidade acadêmica')
+    .replace(/a comissão solicitará plano de ação específico/g, 'recomenda-se a elaboração de plano de ação específico');
 }

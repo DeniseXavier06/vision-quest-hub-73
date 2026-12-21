@@ -29,3 +29,6 @@
 - [x] Organizar Colaborador e Coordenador: filtros, médias e visão geral por semestre.
 - [x] Retirar de Coordenador registros por curso e análises por curso, dimensão e área.
 - [ ] Administradora: em Acessos, clicar em "Criar acessos dos coordenadores" e informar a senha padrão (as 20 contas ainda não foram criadas; aguarda a senha).
+
+- [x] Generalizar relatório de feedback de Discentes e Docentes conforme filtros e modelo.
+- [x] Conferir downloads e páginas dos PDFs dos dois públicos, filtrados por Direito.
