@@ -1,6 +1,6 @@
 import { conceito, mediaHierarquica, mediaQuestoes, percFavoravel, type LinhaResultado } from './medidas';
 import { chavesColaborador } from './matriz-resultados';
-import { LIMITE_PLANO_ACAO } from './divulgacao-resultados';
+import { LIMITE_PLANO_ACAO, modalidadeRelatorio } from './divulgacao-resultados';
 
 export type PublicoFeedback = 'colaborador' | 'discentes' | 'docentes';
 export interface MediaFeedback { nome: string; media: number; anterior: number | null }
@@ -59,6 +59,7 @@ export function relatorioFeedback(rows: LinhaResultado[], comparacao: LinhaResul
   });
   const mediaGeral = media(atual), mediaAnterior = media(antes);
   return {
+    modalidade: colaborador ? '' : modalidadeRelatorio(atual),
     publico, semestre, anterior, departamentos, eixos,
     mediaGeral, conceitoGeral: mediaGeral == null ? '--' : conceito(mediaGeral),
     mediaAnterior, variacao: mediaGeral == null ? null : variacaoDe(mediaGeral, mediaAnterior),

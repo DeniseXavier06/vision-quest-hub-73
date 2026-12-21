@@ -5,6 +5,18 @@ export const ROTULO_PUBLICO: Record<PublicoDivulgacao, string> = { discentes: 'A
 /** Abaixo de 4,10 o conceito deixa de ser "Bom": a área entra em plano de ação. */
 export const LIMITE_PLANO_ACAO = 4.1;
 
+/** Modalidade dos níveis efetivamente incluídos no PDF, sem inferir pelo nome do curso. */
+export function modalidadeRelatorio(rows: Pick<LinhaResultado, 'nivel'>[]): string {
+  const niveis = rows.map(r => r.nivel.trim().toLowerCase()).filter(Boolean);
+  const ead = niveis.some(n => /\bead\b/.test(n));
+  const presencial = niveis.some(n => /^(alunos?|professor(?:es)?|presencial)$/.test(n));
+  if (ead && presencial) return 'Cursos Presenciais e EAD';
+  if (ead) return 'Cursos EAD';
+  if (presencial) return 'Cursos Presenciais';
+  return 'Nível não informado';
+}
+
+
 export interface ItemDivulgacao { dimensao: string; nome: string; /** Nome sem ambiguidade para gráfico e análise. */ rotulo: string; media: number | null; porColuna: (number | null)[] }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

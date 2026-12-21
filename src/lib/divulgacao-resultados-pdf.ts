@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable, { type CellDef } from 'jspdf-autotable';
 import { conceito, mediaHierarquica, mediaQuestoes, type LinhaResultado } from './medidas';
 import { chavesColaborador } from './matriz-resultados';
-import { analiseDivulgacao, dadosDivulgacao, ROTULO_PUBLICO, type PublicoDivulgacao } from './divulgacao-resultados';
+import { modalidadeRelatorio, analiseDivulgacao, dadosDivulgacao, ROTULO_PUBLICO, type PublicoDivulgacao } from './divulgacao-resultados';
 
 type Cor = [number, number, number];
 export const SIGLAS: Record<string, string> = { Excelente: 'E', Bom: 'B', 'Atende Parcialmente': 'AP', Regular: 'RE', 'Muito Ruim': 'MR' };
@@ -19,7 +19,8 @@ export function criarPdfDivulgacao(rows: LinhaResultado[], publico: PublicoDivul
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: paisagem ? 'landscape' : 'portrait' });
   const largura = doc.internal.pageSize.getWidth(), altura = doc.internal.pageSize.getHeight();
   const m = 10, util = largura - m * 2;
-  const titulo = `RESULTADO DOS ${ROTULO_PUBLICO[publico].toUpperCase()} AVALIANDO A INSTITUIÇÃO - ${d.semestres.join(', ')}`;
+  const modalidade = publico === 'colaboradores' ? '' : ` (${modalidadeRelatorio(rows)})`;
+  const titulo = `RESULTADO DOS ${ROTULO_PUBLICO[publico].toUpperCase()} AVALIANDO A INSTITUIÇÃO${modalidade.toUpperCase()} - ${d.semestres.join(', ')}`;
   doc.setProperties({ title: titulo });
   let y = m;
   const garantir = (h: number) => { if (y + h > altura - 12) { doc.addPage(); y = m; } };

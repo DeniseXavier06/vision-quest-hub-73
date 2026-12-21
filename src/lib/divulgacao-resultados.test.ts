@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analiseDivulgacao, dadosDivulgacao } from './divulgacao-resultados';
+import { modalidadeRelatorio, analiseDivulgacao, dadosDivulgacao } from './divulgacao-resultados';
 import type { LinhaResultado } from './medidas';
 
 const linha = (dimensao: string, area: string, curso: string, media: number): LinhaResultado => ({
@@ -49,5 +49,21 @@ describe('dadosDivulgacao', () => {
     const semArea = dadosDivulgacao(rows, { linha: () => '' });
     expect(semArea.semArea).toBe(true);
     expect(semArea.itens.map(i => i.nome)).toEqual(['Eixo 1', 'Eixo 2', 'Eixo 4']);
+  });
+});
+
+
+describe('modalidade dos títulos dos relatórios', () => {
+  it.each(['Aluno', 'Alunos', 'Professor', 'Professores'])('identifica %s como Cursos Presenciais', nivel => {
+    expect(modalidadeRelatorio([{ nivel }])).toBe('Cursos Presenciais');
+  });
+  it.each(['Alunos EAD', 'Professores EAD'])('identifica %s como Cursos EAD', nivel => {
+    expect(modalidadeRelatorio([{ nivel }])).toBe('Cursos EAD');
+  });
+  it('identifica ambas as modalidades no recorte misto', () => {
+    expect(modalidadeRelatorio([{ nivel: 'Alunos' }, { nivel: 'Alunos EAD' }])).toBe('Cursos Presenciais e EAD');
+  });
+  it('não inventa uma modalidade quando o nível é desconhecido', () => {
+    expect(modalidadeRelatorio([{ nivel: '' }])).toBe('Nível não informado');
   });
 });

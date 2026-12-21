@@ -21,7 +21,8 @@ export function criarPdfRelatorioFeedback(r: RelatorioFeedback, filtros: string[
   const grupo = academico ? 'Curso' : 'Departamento';
   const rotuloDimensao = academico ? 'Área' : 'Dimensão';
   const doc = new jsPDF({ unit: 'pt', format: [L, A], orientation: 'landscape' });
-  doc.setProperties({ title: `Relatório de AutoAvaliação (${publico}) – Feedback ${r.semestre}` });
+  const tituloCapa = `Relatório de AutoAvaliação (${publico}) – Feedback${academico ? ` (${r.modalidade})` : ''}`;
+  doc.setProperties({ title: `${tituloCapa} ${r.semestre}` });
   let primeira = true;
   const pagina = () => { if (primeira) primeira = false; else doc.addPage(); doc.setTextColor(0); };
   const texto = (t: string | string[], x: number, y: number, tamanho: number, estilo: 'normal' | 'bold' | 'italic' = 'normal', c: Cor = [0, 0, 0], align: 'left' | 'center' | 'right' = 'left') => {
@@ -51,8 +52,10 @@ export function criarPdfRelatorioFeedback(r: RelatorioFeedback, filtros: string[
   doc.setFillColor(230, 230, 230); doc.rect(190, 10, 520, 110, 'F');
   texto(['CENTRO UNIVERSITÁRIO DO RIO SÃO FRANCISCO', 'COMISSÃO PRÓPRIA DE AVALIAÇÃO'], 450, 60, 20, 'bold', [0, 0, 0], 'center');
   doc.addImage(imagens.capa, 'PNG', 265, 132, 370, 244, 'capa', 'FAST');
-  texto(`Relatório de AutoAvaliação (${publico}) – Feedback`, 450, 420, 26, 'normal', [0, 0, 0], 'center');
-  texto(r.semestre, 450, 455, 26, 'normal', [0, 0, 0], 'center');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(26);
+  const linhasTitulo: string[] = doc.splitTextToSize(tituloCapa, 860);
+  texto(linhasTitulo, L / 2, 408, 26, 'normal', [0, 0, 0], 'center');
+  texto(r.semestre, L / 2, 408 + linhasTitulo.length * 33 + 12, 26, 'normal', [0, 0, 0], 'center');
 
   const divisor = (titulo: string) => {
     pagina();
