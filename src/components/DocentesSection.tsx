@@ -292,6 +292,25 @@ const DocentesSection = ({ perfil = 'docentes', complementos }: Props) => {
           ]}
           campos={isMisto ? ['curso', 'professor', 'disciplina'] : isDisc ? ['curso', 'dimensao', 'area'] : ['curso', 'dimensao', 'area', 'professor', 'disciplina']}
         />
+        {!isMisto && <ExportarResultadosPdf
+          rows={filtrado}
+          divulgacao={isDisc ? 'discentes' : 'docentes'}
+          titulo={isDisc ? 'Discentes' : 'Docentes'}
+          arquivo={`divulgacao-${perfil}`}
+          filtros={[
+            `Semestres: ${semestresAtivos.join(', ')}`,
+            `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,
+            `Curso: ${curso === TODOS ? 'Todos' : curso}`,
+            ...(!isMisto ? [
+              `Dimensão: ${dimensao === TODOS ? 'Todas' : dimensao}`,
+              `Área: ${area === TODOS ? 'Todas' : area}`,
+            ] : []),
+            ...(!isDisc ? [
+              `Professor: ${professor === TODOS ? 'Todos' : professor}`,
+              `Disciplina: ${disciplina === TODOS ? 'Todas' : disciplina}`,
+            ] : []),
+          ]}
+        />}
         {isMisto && gerencia && <ResultadoPorProfessor rows={filtrado} filtros={[
           `Semestres: ${semestresAtivos.join(', ')}`,
           `Nível: ${nivel === TODOS ? 'Todos' : nivel}`,

@@ -1025,6 +1025,22 @@ const ResultadosSection = () => {
           campos={['curso', 'dimensao', 'area']}
           rotuloCurso="Departamento"
         />}
+        {grupo === 'colaborador' && <ExportarResultadosPdf
+          rows={filtered}
+          divulgacao="colaboradores"
+          titulo="Colaborador"
+          arquivo="divulgacao-colaborador"
+          filtros={[
+            `Semestre: ${filterSemestre === 'all' ? 'Todos' : filterSemestre}`,
+            `Nível: ${filterNivel === 'all' ? 'Todos' : filterNivel}`,
+            `Departamento: ${filterCurso === 'all' ? 'Todos' : filterCurso}`,
+            `Dimensão: ${filterDimensao === 'all' ? 'Todas' : filterDimensao}`,
+            `Área: ${filterArea === 'all' ? 'Todas' : filterArea}`,
+            ...(searchTerm ? [`Pesquisa: ${searchTerm}`] : []),
+          ]}
+          campos={['curso', 'dimensao', 'area']}
+          rotuloCurso="Departamento"
+        />}
       </div>
 
           {(() => { const m = mediaQuestoes(colabData); const f = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

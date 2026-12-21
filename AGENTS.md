@@ -10,7 +10,8 @@
 - Student result storytelling uses the shared CPA measures in `src/lib/medidas.ts`; keep its filtering and priority aggregation in a tested pure helper so every view uses the same concepts and averages.
 - Read existing `resultados` fields for storytelling without inventing missing professor or axis classifications; show unavailable breakdowns explicitly.
 - Student storytelling course drill-down and PowerPoint exports reuse pure CPA aggregations; exports include every filtered group and priority question, paginated for legibility rather than limited to the visible page.
-- Student presentation mode renders in a body portal with a scrollable slide and persistent navigation so dashboard layout cannot conceal the presentation.- Student storytelling loads pre-aggregated rows from the `resultados_discentes_agregados` database function in one request; aggregated rows carry `peso` so shared CPA averages stay identical to raw-row averages.
+- Student presentation mode renders in a body portal so dashboard layout cannot conceal it.
+- Student storytelling loads pre-aggregated rows from the `resultados_discentes_agregados` database function in one request; aggregated rows carry `peso` so shared CPA averages stay identical to raw-row averages.
 - Module access is decided by the tested helpers in `src/lib/acessos.ts` (menu, buttons) and enforced by `is_staff()`/`acesso_modulo()` policies in the database; restricted users get a row in `acessos_usuarios`, so hiding UI is never the only barrier.
 - Accounts for coordinators/managers are created only by the admin-verified `criar-acessos-coordenadores` function; approval is written with the admin's own session because the profile trigger ignores non-admin changes, and the default password is typed by the admin, never stored in code.
 - Professor e-mail imports match by normalized name through the tested `conferirEmails` helper and show a preview before writing; unmatched, invalid or conflicting rows are listed and never written.
@@ -22,6 +23,7 @@
 - Collaborator department charts use `mediasDepartamentos` with filtered rows and shared CPA averages; canonical department names come from `chavesColaborador`, never the area field, to avoid mixing axes with departments.
 - Collaborator imports and matrix labels use `departamentoSemSigla` to remove only trailing department acronyms; quantitative imports preserve all rows and scores, and suggestion imports normalize before context deduplication.
 - Per-professor result PDFs (Discentes / Docentes) are built by the tested `resultadosPorProfessor` helper from the tab's already-filtered rows, one sheet per semester/course/subject, with e-mails resolved from `professores` by normalized name; any delivery channel reuses this helper so the PDF always matches the panel filters.
-- Per-professor downloads split filtered rows with `arquivosPorProfessor` and name file and PDF metadata with `nomeArquivoProfessor`, so no file mixes courses or subjects.
+- Per-professor downloads use `arquivosPorProfessor`/`nomeArquivoProfessor`, so no file mixes courses or subjects.
 - Bulk PDF downloads (professor and coordinator) share one dialog, PDF template and the tested `pastasPorCurso` naming (one folder per course, unique names) for both the chosen-folder writer and the ZIP fallback, so layouts never diverge.
 - Coordinator PDFs (Discentes) come from the tested `resultadosPorCoordenador` helper, limited to the coordinator-service area, one file per course/semester/level.
+- Disclosure PDFs (Results) use the tested `dadosDivulgacao`/`analiseDivulgacao` over the tab's filtered rows.
