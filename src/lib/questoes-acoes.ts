@@ -1,5 +1,5 @@
 import { conceito, mediaQuestoes, type LinhaResultado } from './medidas';
-import { eixoDaArea } from './storytelling-discentes';
+import { areasParaAcao, eixoDaArea } from './storytelling-discentes';
 
 /** Abaixo de "Bom": Atende Parcialmente, Regular e Muito Ruim. */
 const LIMITE_BOM = 4.1;
@@ -7,7 +7,9 @@ export type PublicoQuestoes = 'Discentes' | 'Docentes' | 'Colaborador';
 
 export const COLUNAS_QUESTOES_ACOES = ['Ação', 'Eixo', 'Dimensão', 'Área', 'Setores', 'Meta', 'Responsável', 'Status', '% Progresso', 'Prazo',
   'Questão', 'Média', 'Conceito', 'Semestre', 'Público'] as const;
-export type LinhaPlanilhaAcao = Record<(typeof COLUNAS_QUESTOES_ACOES)[number], string | number>;
+export const COLUNAS_PRIORIDADES_ACOES = ['Média da área', 'Conceito da área'] as const;
+export type LinhaPlanilhaAcao = Record<(typeof COLUNAS_QUESTOES_ACOES)[number], string | number> &
+  Partial<Record<(typeof COLUNAS_PRIORIDADES_ACOES)[number], string | number>>;
 
 export interface AcaoImportada {
   nome: string; eixo: string; dimensao: string; area: string; setores: string; meta: string; responsavel: string;
@@ -22,6 +24,23 @@ const fmt = (n: number) => n.toFixed(2).replace('.', ',');
  * por curso/setor, já com todos os campos obrigatórios de uma ação preenchidos.
  */
 export function questoesParaAcoes(rows: LinhaResultado[], publico: PublicoQuestoes, hoje = new Date()): LinhaPlanilhaAcao[] {
+  // Colaborador segue a seção 4 do PDF: todas as evidências das áreas prioritárias,
+  // no recorte completo dos filtros, não apenas questões baixas do último semestre.
+  if (publico === 'Colaborador') {
+    const semestre = [...new Set(rows.map(r => String(r.semestre)))].sort().join(', ');
+    const prazo = new Date(hoje); prazo.setDate(prazo.getDate() + 90);
+    return areasParaAcao(rows.map(r => ({ ...r, professor: '' }))).flatMap(p =>
+      p.evidencias.map(e => ({
+        'Ação': `Melhorar: ${e.questao}`,
+        'Eixo': p.area || p.dimensao || 'Sem Eixo',
+        'Dimensão': p.dimensao, 'Área': p.area, 'Setores': p.curso,
+        'Meta': `Elevar a média da área de ${fmt(p.media)} (${p.conceito}) para Bom (4,10 ou mais) — ${publico} ${semestre}`,
+        'Responsável': 'A definir', 'Status': 'Não iniciada', '% Progresso': 0, 'Prazo': dataBr(prazo),
+        'Questão': e.questao, 'Média': e.media, 'Conceito': conceito(e.media),
+        'Semestre': semestre, 'Público': publico,
+        'Média da área': p.media, 'Conceito da área': p.conceito,
+      })));
+  }
   const semestre = rows.map(r => String(r.semestre)).sort().pop();
   if (!semestre) return [];
   const grupos = new Map<string, LinhaResultado[]>();
@@ -35,7 +54,7 @@ export function questoesParaAcoes(rows: LinhaResultado[], publico: PublicoQuesto
     .sort((a, b) => a.media - b.media || String(a.r.curso).localeCompare(String(b.r.curso)))
     .map(({ r, media }) => ({
       'Ação': `Melhorar: ${r.textoQuestao}`,
-      'Eixo': (publico === 'Colaborador' ? '' : eixoDaArea(r.area)) || r.area || r.dimensao || 'Sem Eixo',
+      'Eixo': eixoDaArea(r.area) || r.area || r.dimensao || 'Sem Eixo',
       'Dimensão': r.dimensao || '',
       'Área': r.area || '',
       'Setores': r.curso || '',

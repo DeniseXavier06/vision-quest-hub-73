@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { acoesDaPlanilha, chaveAcao, ehPlanilhaQuestoes, questoesParaAcoes } from './questoes-acoes';
 import type { LinhaResultado } from './medidas';
+import { dadosPdfDiscentes } from './resultados-discentes-exportacao';
 
 const linha = (p: Partial<LinhaResultado>): LinhaResultado => ({
   semestre: '2026.2', nivel: 'Alunos', curso: 'Direito', dimensao: 'Avaliando a Infraestrutura', area: 'Biblioteca', textoQuestao: 'Q1',
@@ -33,6 +34,28 @@ describe('questoesParaAcoes', () => {
     expect(a['Responsável']).toBe('A definir');
     expect(a['Prazo']).toBe('07/03/2027');
     expect(a['Status']).toBe('Não iniciada');
+  });
+
+  it('Colaborador exporta as mesmas evidências da seção 4, inclusive questão Bom em área prioritária', () => {
+    const rows = [3, 3.1, 4.2].map((media, i) => linha({ nivel: 'Colaboradores', textoQuestao: `Q${i}`, media }));
+    const pdf = dadosPdfDiscentes(rows);
+    const excel = questoesParaAcoes(rows, 'Colaborador', hoje);
+    expect(excel.map(e => e['Questão'])).toEqual(pdf.prioridades.flatMap(p => p.evidencias.map(e => e.questao)));
+    expect(excel).toHaveLength(3);
+    expect(excel[2]).toMatchObject({ 'Média': 4.2, 'Conceito': 'Bom', 'Média da área': 3.43, 'Conceito da área': 'Atende Parcialmente' });
+  });
+
+  it('Colaborador considera todos os semestres filtrados e não exporta questão isolada de área não prioritária', () => {
+    const rows = [
+      linha({ semestre: '2025.2', media: 2 }), linha({ media: 5 }),
+      linha({ area: 'Outra área', textoQuestao: 'Baixa isolada', media: 3.9 }),
+      linha({ area: 'Outra área', textoQuestao: 'Alta', media: 4.9 }),
+    ];
+    const excel = questoesParaAcoes(rows, 'Colaborador', hoje);
+    expect(excel).toHaveLength(1);
+    expect(excel[0]).toMatchObject({ 'Questão': 'Q1', 'Média': 3.5, 'Média da área': 3.5, 'Semestre': '2025.2, 2026.2' });
+    expect(acoesDaPlanilha(excel, [], hoje).novas).toHaveLength(1);
+    expect(questoesParaAcoes(rows.filter(r => r.semestre === '2026.2'), 'Colaborador', hoje)).toEqual([]);
   });
 });
 
