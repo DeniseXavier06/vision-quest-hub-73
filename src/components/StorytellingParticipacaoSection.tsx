@@ -1,3 +1,4 @@
+import StorytellingBaseResumo from '@/components/StorytellingBaseResumo';
 import { ChartCustomizer, legendProps, useChartCustom } from '@/components/ChartCustomizer';
 import { useEffect, useState } from 'react';
 import {
@@ -293,6 +294,7 @@ const StorytellingParticipacaoSection = () => {
 
   return (
     <section id="storytelling-participacao" className="space-y-6 bg-background text-foreground">
+      {!presenting && <><StorytellingBaseResumo /><p className="rounded-md border p-3 text-sm text-muted-foreground">As taxas de participação abaixo são a referência histórica já cadastrada, ainda não conferida com a base de participantes e público esperado. Os resultados acima são consultados na base atual.</p></>}
       <div className={cn('flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between', showSlide(0))}>
         <div className="space-y-2">
           <Badge variant="secondary" className="w-fit gap-2">
@@ -304,7 +306,7 @@ const StorytellingParticipacaoSection = () => {
               Da participação à representatividade: onde estamos na Autoavaliação Institucional 2024–2026
             </h1>
             <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground lg:text-base">
-              A participação revela o grau de envolvimento de cada público e determina o quanto os resultados representarão a realidade institucional. Os dados de 2026 ainda são parciais, pois o período de coleta permanece aberto.
+              A participação revela o grau de envolvimento de cada público e determina o quanto os resultados representarão a realidade institucional. As taxas históricas precisam ser conferidas com os quantitativos de participantes e público esperado; a base de respostas não permite recalculá-las.
             </p>
           </div>
         </div>
@@ -324,7 +326,7 @@ const StorytellingParticipacaoSection = () => {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-semibold text-foreground">{percent(average2026)}</div>
-            <p className="mt-2 text-sm text-muted-foreground">Participação parcial média entre os públicos avaliados.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Média das taxas históricas cadastradas, pendente de conferência.</p>
           </CardContent>
         </Card>
         <Card>

@@ -1,3 +1,5 @@
+import StorytellingBaseResumo from '@/components/StorytellingBaseResumo';
+import { NIVEIS_PERSONAS } from '@/lib/storytelling-base';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -606,7 +608,8 @@ const StorytellingPersonasSection = () => {
                 <p className="text-sm leading-6 text-muted-foreground">{persona.perfil}</p>
               </div>
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Participação no triênio</h3>
+                <StorytellingBaseResumo nivel={NIVEIS_PERSONAS[persona.id]} compacto />
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Participação histórica · pendente de conferência</h3>
                 {persona.participacao.map((item) => (
                   <div key={item.ano} className="space-y-1">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">

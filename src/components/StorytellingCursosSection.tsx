@@ -1,3 +1,4 @@
+import StorytellingCursosBase from '@/components/StorytellingCursosBase';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,6 +56,8 @@ const StorytellingCursosSection = () => {
 
   return (
     <div className="space-y-6">
+      <StorytellingCursosBase />
+      <p className="rounded-md border p-3 text-sm text-muted-foreground">Participação por curso abaixo: referência histórica de 2026, pendente da base atualizada de participantes e matriculados. Não é calculada a partir das respostas às questões.</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-heading font-bold">Participação por curso — 2026</h2>

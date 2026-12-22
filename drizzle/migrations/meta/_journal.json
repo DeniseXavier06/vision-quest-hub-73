@@ -127,6 +127,13 @@
       "when": 1796652794211,
       "tag": "0017_resultados_perfil_compactos_rapido",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797963446590,
+      "tag": "0018_storytelling_base_trienio",
+      "breakpoints": true
     }
   ]
 }

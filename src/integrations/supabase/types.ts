@@ -1271,6 +1271,10 @@ export type Database = {
         Args: { anos: string[]; publico: string }
         Returns: Json
       }
+      storytelling_base_trienio: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "user"

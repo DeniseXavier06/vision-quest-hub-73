@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Fragment, useEffect, useMemo, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
@@ -72,7 +73,6 @@ function GraficoComparativo({ id, dados, anos, cores, onClickBar }: { id: string
   </div>;
 }
 
-const CACHE = new Map<string, Promise<ResultadoDiscente[]>>();
 const StorytellingDiscentesSection = ({ trienio = false, publico = 'discentes', filtroSemestre = false, dadosCompartilhados, semestresCompartilhados, semestresSugestoes, cursosSugestoes }: { trienio?: boolean; publico?: 'discentes' | 'docentes'; filtroSemestre?: boolean; dadosCompartilhados?: ResultadoDiscente[]; semestresCompartilhados?: string[]; semestresSugestoes?: string[]; cursosSugestoes?: string[] }) => {
   const isDoc = publico === 'docentes';
   const integrado = dadosCompartilhados !== undefined;
@@ -100,11 +100,27 @@ const StorytellingDiscentesSection = ({ trienio = false, publico = 'discentes', 
   const [exportandoPdf, setExportandoPdf] = useState(false);
   const [questaoImpacto, setQuestaoImpacto] = useState<string | null>(null);
   const [coresAnos, setCoresAnos] = useState<string[]>([]);
-  const [rowsCarregadas, setRows] = useState<ResultadoDiscente[]>([]);
+  const consulta = useQuery({
+    queryKey: ['storytelling-resultados', publico, anosCarregar.join(',')],
+    enabled: !integrado,
+    staleTime: 60_000,
+    refetchOnMount: 'always',
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('resultados_publico_agregados', { anos: anosCarregar, publico });
+      if (error) throw error;
+      const todas = ((data as unknown as (string | number)[][]) || []).map(([semestre, nivel, curso, dimensao, area, textoQuestao, professor,
+        excelente, bom, atendeParcialmente, regular, muitoRuim, naoSeAplica, total, somaMedia, n]) => ({
+        semestre: String(semestre), nivel: String(nivel), curso: String(curso || ''), dimensao: String(dimensao || ''), area: String(area || ''),
+        textoQuestao: String(textoQuestao || ''), professor: String(professor || ''), excelente: Number(excelente), bom: Number(bom),
+        atendeParcialmente: Number(atendeParcialmente), regular: Number(regular), muitoRuim: Number(muitoRuim), naoSeAplica: Number(naoSeAplica),
+        total: Number(total), media: Number(somaMedia) / Number(n), peso: Number(n) })) as ResultadoDiscente[];
+      return selecionarDiscentes(todas, anosCarregar, isDoc ? /professor|docente/i : undefined);
+    },
+  });
+  const rowsCarregadas = consulta.data ?? [];
   const rows = useMemo(() => comEixo(dadosCompartilhados ?? rowsCarregadas), [dadosCompartilhados, rowsCarregadas]);
-  const [loading, setLoading] = useState(!integrado);
-  const [erro, setErro] = useState(false);
-  const [tentativa, setTentativa] = useState(0);
+  const loading = !integrado && consulta.isPending;
+  const erro = !integrado && consulta.isError;
   const [nivel, setNivel] = useState(TODOS);
   const [curso, setCurso] = useState(TODOS);
   const [dimensao, setDimensao] = useState(TODOS);
@@ -136,37 +152,6 @@ const StorytellingDiscentesSection = ({ trienio = false, publico = 'discentes', 
   }, []);
   useEffect(() => { const css = getComputedStyle(document.documentElement); setCoresAnos(['--info', '--warning', '--primary'].map(v => `hsl(${css.getPropertyValue(v).trim()})`)); }, []);
 
-  useEffect(() => {
-    if (integrado) {
-      setLoading(false);
-      setErro(false);
-      return;
-    }
-    let cancelado = false;
-    const carregar = async () => {
-      setLoading(true); setErro(false);
-      try {
-        const chave = publico + ':' + anosCarregar.join(',');
-        if (!CACHE.has(chave)) CACHE.set(chave, (async () => {
-          // Agregação no banco (mesma média simples via peso): ~16x menos linhas e uma única requisição.
-          const { data, error } = await supabase.rpc('resultados_publico_agregados', { anos: anosCarregar, publico });
-          if (error) throw error;
-          return ((data as unknown as (string | number)[][]) || []).map(([semestre, nivel, curso, dimensao, area, textoQuestao, professor,
-            excelente, bom, atendeParcialmente, regular, muitoRuim, naoSeAplica, total, somaMedia, n]) => ({
-            semestre: String(semestre), nivel: String(nivel), curso: String(curso || ''), dimensao: String(dimensao || ''), area: String(area || ''),
-            textoQuestao: String(textoQuestao || ''), professor: String(professor || ''), excelente: Number(excelente), bom: Number(bom),
-            atendeParcialmente: Number(atendeParcialmente), regular: Number(regular), muitoRuim: Number(muitoRuim), naoSeAplica: Number(naoSeAplica),
-            total: Number(total), media: Number(somaMedia) / Number(n), peso: Number(n) })) as ResultadoDiscente[];
-        })().catch(e => { CACHE.delete(chave); throw e; }));
-        const todas = await CACHE.get(chave)!;
-        if (cancelado) return;
-        if (!cancelado) setRows(selecionarDiscentes(todas, anosCarregar, isDoc ? /professor|docente/i : undefined));
-      } catch { if (!cancelado) setErro(true); }
-      finally { if (!cancelado) setLoading(false); }
-    };
-    carregar();
-    return () => { cancelado = true; };
-  }, [tentativa, trienio, publico, filtroSemestre, integrado]);
 
   useEffect(() => {
     if (!apresentando) return;
@@ -247,7 +232,7 @@ const StorytellingDiscentesSection = ({ trienio = false, publico = 'discentes', 
   };
 
   if (loading) return <div role="status" className="flex items-center justify-center gap-3 py-20"><Loader2 className="h-5 w-5 animate-spin text-primary" />Carregando resultados {rotulo}…</div>;
-  if (erro) return <div role="alert" className="space-y-3 py-12 text-center"><p>Não foi possível carregar os resultados {rotulo}.</p><Button variant="outline" onClick={() => setTentativa(t => t + 1)}>Tentar novamente</Button></div>;
+  if (erro) return <div role="alert" className="space-y-3 py-12 text-center"><p>Não foi possível carregar os resultados {rotulo}.</p><Button variant="outline" onClick={() => consulta.refetch()}>Tentar novamente</Button></div>;
 
   const conteudo = <div ref={containerRef} role={apresentando ? 'dialog' : undefined} aria-modal={apresentando ? true : undefined} aria-label={apresentando ? 'Apresentação dos resultados discentes' : undefined} className={cn('space-y-8', apresentando && 'fixed inset-0 z-[100] overflow-y-auto bg-background px-6 pt-6 pb-28 sm:px-12 sm:pt-10')}>
     <header className="flex flex-wrap items-center justify-between gap-4 border-t pt-8">

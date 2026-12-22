@@ -32,3 +32,6 @@
 
 - [x] Generalizar relatório de feedback de Discentes e Docentes conforme filtros e modelo.
 - [x] Conferir downloads e páginas dos PDFs dos dois públicos, filtrados por Direito.
+
+- [x] Atualizar e conferir todos os menus de Storytelling com a base 2024–2026; taxas históricas identificadas como pendentes de conferência.
+- [ ] Atualizar taxas de participação e matriculados por curso (aguardando base de participantes/público esperado).
