@@ -1,6 +1,10 @@
 import StorytellingBaseResumo from '@/components/StorytellingBaseResumo';
 import { ChartCustomizer, legendProps, useChartCustom } from '@/components/ChartCustomizer';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useStorytellingBase } from '@/hooks/use-storytelling-base';
+import { recorteParticipacao } from '@/lib/storytelling-participacao';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import {
   Bar,
   BarChart,
@@ -67,7 +71,7 @@ type Segment = {
 const percent = (value: number) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const pp = (value: number) => `${value >= 0 ? '+' : ''}${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} p.p.`;
 
-const segments: Segment[] = [
+const historico: Segment[] = [
   {
     publico: 'Alunos presenciais',
     short: 'Alunos Pres.',
@@ -160,7 +164,7 @@ const segments: Segment[] = [
   },
 ];
 
-const trendData = [
+const historicoTendencia = [
   { ano: '2024', 'Alunos presenciais': 72.97, 'Alunos EAD': 33.88, 'Professores presenciais': 67.92, 'Professores EAD': 100, Colaboradores: 72.48, Média: 69.45 },
   { ano: '2025', 'Alunos presenciais': 77.64, 'Alunos EAD': 25.04, 'Professores presenciais': 85.94, 'Professores EAD': 93.23, Colaboradores: 91.45, Média: 74.66 },
   { ano: '2026', 'Alunos presenciais': 79.77, 'Alunos EAD': 21.72, 'Professores presenciais': 95.28, 'Professores EAD': 90.24, Colaboradores: 97.95, Média: 76.99 },
@@ -200,24 +204,23 @@ const priorityConfig = {
   3: { label: 'Manutenção', icon: CheckCircle2, className: 'border-success/30 bg-success/10 text-success' },
 };
 
-const courseChartData = segments.map((segment) => ({
-  publico: segment.short,
-  participacao: segment.p2026,
-  prioridade: segment.priority,
-}));
-
 const resolveTokenColor = (token: string) => {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   return value ? `hsl(${value})` : 'currentColor';
 };
 
 const StorytellingParticipacaoSection = () => {
-  const biggestDrop = segments.reduce((lowest, segment) => {
-    const variation = segment.p2026 - segment.p2025;
-    return variation < lowest.variation ? { segment, variation } : lowest;
-  }, { segment: segments[0], variation: segments[0].p2026 - segments[0].p2025 });
-
-  const average2026 = segments.reduce((sum, segment) => sum + segment.p2026, 0) / segments.length;
+  const [params, setParams] = useSearchParams();
+  const { data: base = [] } = useStorytellingBase();
+  const semestre = params.get('participacaoSemestre') ?? '';
+  const semestres = [...new Set(base.map(r => r.semestre))].sort();
+  const { segmentos: segments, tendencia: trendData, ano, anterior, media: average2026 } = recorteParticipacao(historico, historicoTendencia, semestre);
+  const periodo = semestre || '2024–2026';
+  const biggestDrop = segments.filter(s => s.variacao !== null).sort((a,b) => a.variacao - b.variacao)[0];
+  const courseChartData = segments.map(s => ({ publico: s.short, participacao: s.valor, prioridade: s.priority }));
+  const analise = `${semestre ? `Em ${semestre}` : 'No triênio 2024–2026'}, a média das taxas históricas por público é ${percent(average2026)}${semestre ? '' : ` no último semestre (${ano}.2)`}. Estes percentuais são referências históricas, não taxas recalculadas a partir das respostas.`;
+  const positivos = segments.filter(s => s.variacao !== null && s.variacao > 0);
+  const negativos = segments.filter(s => s.variacao !== null && s.variacao < 0);
   const [chartColors, setChartColors] = useState(defaultChartColors);
 
   useEffect(() => {
@@ -248,7 +251,7 @@ const StorytellingParticipacaoSection = () => {
     { key: 'Colaboradores', nome: 'Colaboradores', cor: chartColors.success },
     { key: 'Média', nome: 'Média', cor: chartColors.foreground },
   ] });
-  const pub = useChartCustom('sp-publico-2026', { titulo: 'Participação 2026 por público', legenda: false,
+  const pub = useChartCustom('sp-publico-2026', { titulo: 'Participação por público', legenda: false,
     series: courseChartData.map((c) => ({ key: c.publico, nome: c.publico, cor: getPriorityColor(c.prioridade) })) });
 
   const TOTAL_SLIDES = 5 + segments.length + 1;
@@ -294,7 +297,7 @@ const StorytellingParticipacaoSection = () => {
 
   return (
     <section id="storytelling-participacao" className="space-y-6 bg-background text-foreground">
-      {!presenting && <><StorytellingBaseResumo /><p className="rounded-md border p-3 text-sm text-muted-foreground">As taxas de participação abaixo são a referência histórica já cadastrada, ainda não conferida com a base de participantes e público esperado. Os resultados acima são consultados na base atual.</p></>}
+      {!presenting && <><Card><CardContent className="pt-5 space-y-2"><p className="text-sm font-medium">Semestre da participação</p><SearchableSelect value={semestre || '__todos__'} onValueChange={v => setParams(prev => { const next = new URLSearchParams(prev); if (v === '__todos__') next.delete('participacaoSemestre'); else next.set('participacaoSemestre', v); return next; })} options={[{ value: '__todos__', label: 'Todos os semestres' }, ...semestres.map(value => ({ value, label: value }))]} /></CardContent></Card><StorytellingBaseResumo semestre={semestre} /><p className="rounded-md border p-3 text-sm text-muted-foreground">As taxas de participação abaixo são a referência histórica já cadastrada, ainda não conferida com a base de participantes e público esperado. Os resultados acima são consultados na base atual.</p></>}
       <div className={cn('flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between', showSlide(0))}>
         <div className="space-y-2">
           <Badge variant="secondary" className="w-fit gap-2">
@@ -303,7 +306,7 @@ const StorytellingParticipacaoSection = () => {
           </Badge>
           <div>
             <h1 className="text-3xl font-semibold leading-tight text-foreground lg:text-4xl">
-              Da participação à representatividade: onde estamos na Autoavaliação Institucional 2024–2026
+              Da participação à representatividade: onde estamos na Autoavaliação Institucional {periodo}
             </h1>
             <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground lg:text-base">
               A participação revela o grau de envolvimento de cada público e determina o quanto os resultados representarão a realidade institucional. As taxas históricas precisam ser conferidas com os quantitativos de participantes e público esperado; a base de respostas não permite recalculá-las.
@@ -321,7 +324,7 @@ const StorytellingParticipacaoSection = () => {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Users className="h-4 w-4 text-primary" />
-              Média 2026
+              Média das taxas · {semestre || `${ano}.2`}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -337,20 +340,20 @@ const StorytellingParticipacaoSection = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-semibold text-foreground">{pp(biggestDrop.variation)}</div>
-            <p className="mt-2 text-sm text-muted-foreground">{biggestDrop.segment.publico} em relação a 2025.</p>
+            <div className="text-3xl font-semibold text-foreground">{biggestDrop ? pp(biggestDrop.variacao) : 'Sem comparação'}</div>
+            <p className="mt-2 text-sm text-muted-foreground">{biggestDrop ? `${biggestDrop.publico} em relação a ${anterior}.2.` : 'Não há semestre anterior no triênio.'}</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <CalendarDays className="h-4 w-4 text-primary" />
-              Encerramento
+              Recorte selecionado
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-semibold text-foreground">20/09 e 30/09</div>
-            <p className="mt-2 text-sm text-muted-foreground">Alunos presenciais encerram primeiro; demais públicos seguem até 30/09.</p>
+            <div className="text-3xl font-semibold text-foreground">{periodo}</div>
+            <p className="mt-2 text-sm text-muted-foreground">Informações, gráficos e análise seguem o semestre selecionado.</p>
           </CardContent>
         </Card>
       </div>
@@ -358,7 +361,7 @@ const StorytellingParticipacaoSection = () => {
       <div className={cn('grid gap-4 grid-cols-1', showSlide(1))}>
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-            <CardTitle>{tri.cfg.titulo}</CardTitle><ChartCustomizer ctl={tri} />
+            <CardTitle>{tri.cfg.titulo} · {periodo}</CardTitle><ChartCustomizer ctl={tri} />
           </CardHeader>
           <CardContent className="h-[460px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -391,7 +394,7 @@ const StorytellingParticipacaoSection = () => {
 
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-            <CardTitle>{pub.cfg.titulo}</CardTitle><ChartCustomizer ctl={pub} />
+            <CardTitle>{pub.cfg.titulo} · {semestre || `${ano}.2`}</CardTitle><ChartCustomizer ctl={pub} />
           </CardHeader>
           <CardContent className="h-[420px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -414,42 +417,21 @@ const StorytellingParticipacaoSection = () => {
 
       <Card className={showSlide(2)}>
         <CardHeader>
-          <CardTitle>Análise do triênio 2024–2026</CardTitle>
+          <CardTitle>Análise da participação · {periodo}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm leading-6 text-muted-foreground">
-          <p>
-            No triênio 2024–2026, a participação na Autoavaliação Institucional evoluiu de forma heterogênea entre os públicos. A média geral passou de 69,45% em 2024 para 74,66% em 2025 e alcançou 76,99% em 2026 — um avanço líquido de cerca de 7,5 pontos percentuais no período, com o melhor resultado do triênio no encerramento da avaliação.
-          </p>
+          <p>{analise}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-md border border-success/30 bg-success/10 p-4">
-              <h3 className="flex items-center gap-2 font-semibold text-foreground">
-                <TrendingUp className="h-4 w-4 text-success" />
-                Tendências positivas
-              </h3>
-              <ul className="mt-2 space-y-1.5">
-                <li><strong className="text-foreground">Alunos presenciais</strong>: crescimento contínuo (72,97% → 79,77%), maior taxa do triênio entre discentes.</li>
-                <li><strong className="text-foreground">Professores presenciais</strong>: salto expressivo (67,92% → 95,28%), o maior avanço absoluto (+27,36 p.p.).</li>
-                <li><strong className="text-foreground">Coordenadores EAD e presenciais</strong>: adesão integral em 2026 (100% nos dois públicos).</li>
-                <li><strong className="text-foreground">Colaboradores</strong>: forte elevação (72,48% → 97,95%), maior taxa entre todos os públicos em 2026.</li>
-              </ul>
+              <h3 className="font-semibold text-foreground">Tendências positivas{anterior && ` · ${ano}.2 x ${anterior}.2`}</h3>
+              {positivos.length ? <ul>{positivos.map(s => <li key={s.publico}>{s.publico}: {percent(s.valor)} ({pp(s.variacao)}).</li>)}</ul> : <p>Não há crescimento comparável neste recorte.</p>}
             </div>
             <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4">
-              <h3 className="flex items-center gap-2 font-semibold text-foreground">
-                <TrendingDown className="h-4 w-4 text-destructive" />
-                Pontos de atenção
-              </h3>
-              <ul className="mt-2 space-y-1.5">
-                <li><strong className="text-foreground">Alunos EAD</strong>: queda acentuada no triênio (33,88% → 21,72%), apesar da leve recuperação em 2026; segue o maior desafio (–12,16 p.p.).</li>
-                <li><strong className="text-foreground">Professores EAD</strong>: recuo de 100% para 90,24% (–9,76 p.p.), ainda exigindo mobilização específica.</li>
-              </ul>
+              <h3 className="font-semibold text-foreground">Pontos de atenção</h3>
+              {negativos.length ? <ul>{negativos.map(s => <li key={s.publico}>{s.publico}: {percent(s.valor)} ({pp(s.variacao)}).</li>)}</ul> : <p>Não há queda comparável neste recorte.</p>}
             </div>
           </div>
-          <div className="rounded-md border border-border bg-muted/40 p-4">
-            <h3 className="font-semibold text-foreground">Leitura consolidada</h3>
-            <p className="mt-1">
-              O triênio demonstra amadurecimento da cultura de avaliação nos públicos presenciais e entre colaboradores, com seis dos sete segmentos acima de 79% em 2026. Contudo, a modalidade EAD — especialmente os alunos — concentra o principal risco à representatividade dos resultados. A estabilização da média geral em 2026 indica que novos patamares de participação dependerão de estratégias diferenciadas para a EAD, enquanto a manutenção dos avanços presenciais já é uma conquista consolidada.
-            </p>
-          </div>
+          <p>Priorize a mobilização dos públicos com menor adesão histórica e confira participantes e público esperado antes de concluir sobre representatividade.</p>
         </CardContent>
       </Card>
 
@@ -462,24 +444,20 @@ const StorytellingParticipacaoSection = () => {
             <TableHeader>
               <TableRow>
                 <TableHead>Público</TableHead>
-                <TableHead>2024</TableHead>
-                <TableHead>2025</TableHead>
-                <TableHead>2026</TableHead>
-                <TableHead>Variação 2026 x 2025</TableHead>
-                <TableHead>Prazo</TableHead>
+                {!semestre && <><TableHead>2024.2</TableHead><TableHead>2025.2</TableHead></>}
+                <TableHead>{semestre || '2026.2'}</TableHead>
+                <TableHead>Variação{anterior && ` x ${anterior}.2`}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {segments.map((segment) => {
-                const variation = segment.p2026 - segment.p2025;
+                const variation = segment.variacao;
                 return (
                   <TableRow key={segment.publico}>
                     <TableCell className="font-medium">{segment.publico}</TableCell>
-                    <TableCell>{percent(segment.p2024)}</TableCell>
-                    <TableCell>{percent(segment.p2025)}</TableCell>
-                    <TableCell>{percent(segment.p2026)}</TableCell>
-                    <TableCell className={cn(variation < 0 ? 'text-destructive' : 'text-success')}>{variation === 0 ? 'Estável' : pp(variation)}</TableCell>
-                    <TableCell>{segment.deadline}</TableCell>
+                    {!semestre && <><TableCell>{percent(segment.p2024)}</TableCell><TableCell>{percent(segment.p2025)}</TableCell></>}
+                    <TableCell>{percent(segment.valor)}</TableCell>
+                    <TableCell className={cn(variation < 0 ? 'text-destructive' : 'text-success')}>{variation === null ? 'Sem comparação' : variation === 0 ? 'Estável' : pp(variation)}</TableCell>
                   </TableRow>
                 );
               })}
@@ -505,9 +483,9 @@ const StorytellingParticipacaoSection = () => {
                   <div key={segment.publico} className="rounded-md border border-border bg-card p-3 text-card-foreground">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-sm font-medium">{segment.publico}</span>
-                      <span className="text-sm font-semibold">{percent(segment.p2026)}</span>
+                      <span className="text-sm font-semibold">{percent(segment.valor)}</span>
                     </div>
-                    <Progress value={segment.p2026} className="mt-2 h-2" />
+                    <Progress value={segment.valor} className="mt-2 h-2" />
                   </div>
                 ))}
               </CardContent>
@@ -518,7 +496,7 @@ const StorytellingParticipacaoSection = () => {
 
       <div className={cn('space-y-4', showSegments())}>
         {(presenting ? [segments[slide - 5]].filter(Boolean) : segments).map((segment, index) => {
-          const variation = segment.p2026 - segment.p2025;
+          const variation = segment.variacao;
           return (
             <Card key={segment.publico}>
               <CardHeader>
@@ -534,10 +512,10 @@ const StorytellingParticipacaoSection = () => {
               </CardHeader>
               <CardContent className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
                 <div className="space-y-3">
-                  <div className="text-4xl font-semibold text-foreground">{percent(segment.p2026)}</div>
-                  <div className={cn('text-sm font-medium', variation < 0 ? 'text-destructive' : 'text-success')}>{variation === 0 ? 'Estável em relação a 2025' : `${pp(variation)} em relação a 2025`}</div>
-                  <Progress value={segment.p2026} className="h-2" />
-                  <p className="text-sm text-muted-foreground">Encerramento da avaliação: {segment.deadline}</p>
+                  <div className="text-4xl font-semibold text-foreground">{percent(segment.valor)}</div>
+                  <div className={cn('text-sm font-medium', variation < 0 ? 'text-destructive' : 'text-success')}>{variation === null ? 'Sem comparação anterior no triênio' : `${variation === 0 ? 'Estável' : pp(variation)} em relação a ${anterior}.2`}</div>
+                  <Progress value={segment.valor} className="h-2" />
+                  <p className="text-sm text-muted-foreground">Referência histórica: {semestre || `${ano}.2`}</p>
                 </div>
                 <div className="space-y-4">
                   <div>
@@ -571,53 +549,14 @@ const StorytellingParticipacaoSection = () => {
         })}
       </div>
 
-      <div className={cn('grid gap-4 lg:grid-cols-[0.9fr_1.1fr]', showSlide(finalSlide))}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Prazos e orientação</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {[
-                ['Alunos presenciais', '20/09', 'Intensificar a mobilização imediatamente'],
-                ['Alunos EAD', '30/09', 'Prioridade máxima de comunicação'],
-                ['Colaboradores', '30/09', 'Reforçar comunicação das lideranças'],
-                ['Coordenadores', '30/09', 'Utilizar o segmento como agente mobilizador'],
-                ['Professores', '30/09', 'Solicitar apoio das coordenações e gestores'],
-              ].map(([publico, prazo, orientacao]) => (
-                <div key={publico} className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[1fr_auto_1.3fr] sm:items-center">
-                  <span className="font-medium text-foreground">{publico}</span>
-                  <Badge variant="secondary" className="w-fit">{prazo}</Badge>
-                  <span className="text-sm text-muted-foreground">{orientacao}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Mensagem final</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm leading-6 text-muted-foreground">
-            <p>
-              A participação na Autoavaliação Institucional de 2026 apresenta resultados elevados na maioria dos públicos, com crescimento entre alunos e professores presenciais e coordenadores presenciais. Os coordenadores EAD mantêm adesão integral, enquanto os colaboradores permanecem próximos ao patamar de 2025. O principal ponto de atenção continua sendo a participação dos alunos EAD.
-            </p>
-            <div className="rounded-md border border-primary/30 bg-primary/10 p-4 text-primary">
-              <h3 className="font-semibold">Frase-síntese</h3>
-              <p className="mt-1">
-                Em 2026, a mobilização alcançou ou superou 79% em seis dos sete públicos, mas a baixa adesão dos alunos EAD ainda compromete sua representatividade.
-              </p>
-            </div>
-            <div className="rounded-md border border-border bg-muted/40 p-4">
-              <h3 className="font-semibold text-foreground">Recomendação para a versão final</h3>
-              <p className="mt-1">
-                Acrescentar o quantitativo real com avaliados, público esperado e participação para cada ano, reforçando a leitura da taxa de adesão e do número absoluto de pessoas alcançadas.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className={showSlide(finalSlide)}>
+        <CardHeader><CardTitle>Mensagem final · {periodo}</CardTitle></CardHeader>
+        <CardContent className="space-y-4 text-sm leading-6 text-muted-foreground">
+          <p>{analise}</p>
+          <p>{segments.length ? `O público com menor adesão histórica é ${[...segments].sort((a,b) => a.valor - b.valor)[0].publico}. Recomenda-se comunicação segmentada e apoio das coordenações.` : 'Sem taxas históricas cadastradas para este semestre.'}</p>
+          <p>Os resultados da base são filtrados pelo mesmo semestre. Respostas às questões não equivalem ao número de participantes.</p>
+        </CardContent>
+      </Card>
       {presenting && (
         <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-background/95 p-2 shadow-lg">
           <Button variant="outline" size="icon" onClick={() => goTo(slide - 1)} disabled={slide === 0} aria-label="Retroceder">
